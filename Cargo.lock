@@ -3643,6 +3643,7 @@ dependencies = [
  "rust-embed",
  "serde",
  "serde_json",
+ "strsim",
  "tempfile",
  "thiserror",
  "tokio",

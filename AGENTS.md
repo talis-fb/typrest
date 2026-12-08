@@ -83,8 +83,8 @@ check [`ROADMAP.md`](ROADMAP.md) for scope.
   during preparation. Do not implement Store mode, tags, publishing, authentication, SDKs, S3, a
   compilation cache, other package namespaces, or custom registries without an explicit decision
   and scope change.
-- HTTP handlers never read template files. Startup and watch mode use `TemplateLoader`; requests
-  use `TemplateRegistry` through `RenderService`.
+- HTTP handlers never read template files. Commands and watch mode use `TemplateLoader`; every
+  render uses `TemplateRegistry` through `RenderService`.
 - Load-time schema errors do not become render errors. Startup compilation failures occur before
   socket binding. Request-time validation and payload-dependent compilation failures are render
   errors.

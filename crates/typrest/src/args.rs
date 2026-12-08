@@ -1,7 +1,12 @@
+use std::ffi::OsString;
 use std::net::Ipv4Addr;
 use std::path::PathBuf;
 
+use clap::builder::{OsStringValueParser, TypedValueParser};
 use clap::{Parser, Subcommand, ValueEnum};
+
+/// The conventional spelling of a standard stream in place of a file path.
+const STANDARD_STREAM: &str = "-";
 
 #[derive(Debug, Parser)]
 #[command(name = "typrest", version)]
@@ -41,12 +46,60 @@ pub enum Command {
     /// Compile and validate every template without starting the server.
     Check,
 
+    /// Render one template to a PDF file.
+    Render {
+        /// Template ID, such as `financial/invoice`.
+        #[arg(value_name = "TEMPLATE_ID")]
+        template: String,
+
+        /// PDF file to write. An existing file is replaced on success.
+        #[arg(short, long, value_name = "PATH")]
+        #[arg(value_parser = OsStringValueParser::new().try_map(parse_output))]
+        output: PathBuf,
+
+        /// JSON payload given inline.
+        #[arg(long, value_name = "JSON", group = "payload_source")]
+        payload: Option<String>,
+
+        /// File containing the JSON payload, or `-` to read stdin.
+        #[arg(long, value_name = "PATH", group = "payload_source")]
+        #[arg(value_parser = OsStringValueParser::new().map(PayloadSource::from))]
+        payload_file: Option<PayloadSource>,
+    },
+
     /// Create a new template directory with boilerplate files.
     Init {
         /// Target directory to initialize.
         #[arg(value_name = "PATH")]
         path: Option<PathBuf>,
     },
+}
+
+/// Where `render` reads a payload that is not given inline.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum PayloadSource {
+    Stdin,
+    Path(PathBuf),
+}
+
+impl From<OsString> for PayloadSource {
+    fn from(value: OsString) -> Self {
+        if value == STANDARD_STREAM {
+            Self::Stdin
+        } else {
+            Self::Path(value.into())
+        }
+    }
+}
+
+fn parse_output(value: OsString) -> Result<PathBuf, &'static str> {
+    if value == STANDARD_STREAM {
+        Err("writing the PDF to stdout is not supported; give a file path")
+    } else if value.is_empty() {
+        Err("the output path cannot be empty")
+    } else {
+        Ok(value.into())
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
@@ -64,7 +117,7 @@ pub enum ColorChoice {
 
 #[cfg(test)]
 mod tests {
-    use super::{Args, Command};
+    use super::{Args, Command, PayloadSource};
     use clap::Parser;
     use std::net::Ipv4Addr;
     use std::path::PathBuf;
@@ -188,6 +241,75 @@ mod tests {
         };
 
         assert_eq!(path, Some(PathBuf::from("invoice")));
+    }
+
+    #[test]
+    fn parses_render_with_output_and_no_payload() {
+        for flag in ["-o", "--output"] {
+            let args = Args::parse_from(["typrest", "render", "financial/invoice", flag, "a.pdf"]);
+
+            let Command::Render {
+                template,
+                output,
+                payload,
+                payload_file,
+            } = args.command
+            else {
+                panic!("expected render command");
+            };
+
+            assert_eq!(template, "financial/invoice");
+            assert_eq!(output, PathBuf::from("a.pdf"));
+            assert!(payload.is_none());
+            assert!(payload_file.is_none());
+        }
+    }
+
+    #[test]
+    fn parses_render_payload_sources() {
+        let parse = |flag: &str, value: &str| {
+            let args =
+                Args::parse_from(["typrest", "render", "invoice", "-o", "a.pdf", flag, value]);
+            let Command::Render {
+                payload,
+                payload_file,
+                ..
+            } = args.command
+            else {
+                panic!("expected render command");
+            };
+            (payload, payload_file)
+        };
+
+        assert_eq!(parse("--payload", "{}"), (Some("{}".to_owned()), None));
+        assert_eq!(
+            parse("--payload-file", "-"),
+            (None, Some(PayloadSource::Stdin))
+        );
+        assert_eq!(
+            parse("--payload-file", "data.json"),
+            (None, Some(PayloadSource::Path(PathBuf::from("data.json"))))
+        );
+    }
+
+    #[test]
+    fn rejects_render_usage_errors() {
+        use clap::error::ErrorKind;
+
+        let kind = |arguments: &[&str]| {
+            Args::try_parse_from([&["typrest", "render", "invoice"], arguments].concat())
+                .unwrap_err()
+                .kind()
+        };
+
+        assert_eq!(kind(&[]), ErrorKind::MissingRequiredArgument);
+        assert_eq!(kind(&["-o", "-"]), ErrorKind::ValueValidation);
+        assert_eq!(kind(&["--output=-"]), ErrorKind::ValueValidation);
+        assert_eq!(kind(&["--output="]), ErrorKind::ValueValidation);
+        assert_eq!(
+            kind(&["-o", "a.pdf", "--payload", "{}", "--payload-file", "a.json"]),
+            ErrorKind::ArgumentConflict
+        );
     }
 
     #[test]

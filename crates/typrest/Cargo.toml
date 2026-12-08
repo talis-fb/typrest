@@ -21,6 +21,7 @@ notify.workspace = true
 rust-embed = { version = "8", features = ["debug-embed", "deterministic-timestamps"] }
 serde.workspace = true
 serde_json.workspace = true
+strsim.workspace = true
 tempfile.workspace = true
 thiserror.workspace = true
 tokio.workspace = true

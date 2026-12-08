@@ -145,7 +145,7 @@ fn execution_error_detail(error: &RenderError) -> Option<&str> {
     }
 }
 
-fn render_error_kind(error: &RenderError) -> &'static str {
+pub(crate) fn render_error_kind(error: &RenderError) -> &'static str {
     match error {
         RenderError::TemplateNotFound(_) => "template_not_found",
         RenderError::ValidationError(_) => "schema_validation_failed",

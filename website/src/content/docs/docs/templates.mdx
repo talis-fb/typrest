@@ -142,6 +142,17 @@ request:
 
 [Validate the data](/docs/schemas/) explains the format.
 
+## Try a template as you write it
+
+Edit `main.typ`, render it with real data, and open the PDF. No server is involved:
+
+```bash
+typrest render invoice --payload-file invoice.json -o invoice.pdf
+```
+
+Errors point at the line in your template. Run the command again after each change; it replaces
+`invoice.pdf` when the render succeeds. See [`typrest render`](/docs/reference/cli/#typrest-render).
+
 ## Share a look across templates
 
 Put anything that several templates need in `templates/_shared/`: a theme, a letterhead, helper

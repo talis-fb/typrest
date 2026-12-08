@@ -41,6 +41,7 @@ rendered over HTTP with payload validation and structured diagnostics.
 ### CLI, HTTP, and Diagnostics
 
 - [x] `typrest init [path]`, `typrest check`, and project-config-driven `typrest serve`
+- [x] `typrest render`: one template and payload to a PDF file, without a server
 - [x] Ancestor discovery for `typrest.toml`
 - [x] PDF render, health, and prepared-template metadata routes
 - [x] Structured validation and compilation error responses

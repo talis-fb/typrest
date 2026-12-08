@@ -42,8 +42,14 @@ Schema sample generation follows the precedence in [Schema v1](../specs/schema-v
 payload catches syntax, import, font, export, and common data-access failures, but payload-dependent
 branches can still fail at render time.
 
-Warmup is mandatory in the current filesystem mode. Lazy or per-template warmup policy is future
-work and has no configuration field.
+Warmup is mandatory for the server and `check` in the current filesystem mode. Lazy or
+per-template warmup policy is future work and has no configuration field.
+
+## Single-Template Render
+
+`typrest render` requires the ID to be in `TemplateLoader::list()`, prepares only that template
+with `TemplateRegistry::prepare_one()`, and renders it through `RenderService` from the second step
+of the [request lifecycle](#request-lifecycle). It runs no warmup (`REQ-CLI-067`).
 
 ## Registry Design
 

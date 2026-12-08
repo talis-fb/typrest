@@ -126,6 +126,21 @@ impl TemplateRegistry {
         Ok(WithWarnings::new((), warnings))
     }
 
+    /// Builds a registry holding only `template_id`, loaded and prepared but not warm-compiled.
+    ///
+    /// Nothing is compiled, so the entry is not proven to render and there are no warnings.
+    /// Server startup and reloads use [`TemplateRegistry::build`] and [`TemplateRegistry::reload`].
+    pub async fn prepare_one(
+        loader: &dyn TemplateLoader,
+        compiler: &Arc<dyn PdfCompiler>,
+        template_id: &TemplateId,
+    ) -> Result<TemplateRegistry, TemplateRegistryError> {
+        let bundle = load_and_prepare(loader, compiler, template_id).await?;
+        let registry = TemplateRegistry::default();
+        registry.replace(template_id.clone(), bundle);
+        Ok(registry)
+    }
+
     pub fn get(&self, template_id: &TemplateId) -> Option<Arc<PreparedTemplateBundle>> {
         self.entries
             .read()
@@ -189,6 +204,16 @@ async fn prepare_template_bundle(
     executor: &dyn RenderExecutor,
     template_id: &TemplateId,
 ) -> Result<WithWarnings<Arc<PreparedTemplateBundle>>, TemplateRegistryError> {
+    let prepared_bundle = load_and_prepare(loader, compiler, template_id).await?;
+    let warnings = warm_up(compiler, executor, template_id, &prepared_bundle).await?;
+    Ok(WithWarnings::new(prepared_bundle, warnings))
+}
+
+async fn load_and_prepare(
+    loader: &dyn TemplateLoader,
+    compiler: &Arc<dyn PdfCompiler>,
+    template_id: &TemplateId,
+) -> Result<Arc<PreparedTemplateBundle>, TemplateRegistryError> {
     let bundle = loader
         .load(template_id)
         .await
@@ -203,7 +228,21 @@ async fn prepare_template_bundle(
             source,
         }
     })?;
-    let sample = match bundle.schema.as_ref() {
+
+    Ok(Arc::new(match bundle.schema {
+        Some(schema) => PreparedTemplateBundle::new(schema, prepared),
+        None => PreparedTemplateBundle::without_schema(prepared),
+    }))
+}
+
+/// Compiles the prepared template once with a sample payload and returns its warnings.
+async fn warm_up(
+    compiler: &Arc<dyn PdfCompiler>,
+    executor: &dyn RenderExecutor,
+    template_id: &TemplateId,
+    prepared_bundle: &Arc<PreparedTemplateBundle>,
+) -> Result<Vec<CompilationDiagnostic>, TemplateRegistryError> {
+    let sample = match prepared_bundle.schema() {
         Some(schema) => {
             let sample = schema.sample_payload();
             validate_with_defaults(schema, &sample).map_err(|violations| {
@@ -216,13 +255,8 @@ async fn prepare_template_bundle(
         None => serde_json::json!({}),
     };
 
-    let prepared_bundle = Arc::new(match bundle.schema {
-        Some(schema) => PreparedTemplateBundle::new(schema, prepared),
-        None => PreparedTemplateBundle::without_schema(prepared),
-    });
-
     let job_compiler = Arc::clone(compiler);
-    let job_bundle = Arc::clone(&prepared_bundle);
+    let job_bundle = Arc::clone(prepared_bundle);
     let document = executor
         .execute(
             Admission::Background,
@@ -241,7 +275,7 @@ async fn prepare_template_bundle(
             source,
         })?;
 
-    let warnings: Vec<CompilationDiagnostic> = document
+    Ok(document
         .warnings()
         .iter()
         .cloned()
@@ -249,9 +283,7 @@ async fn prepare_template_bundle(
             diagnostic.template = Some(template_id.clone());
             diagnostic
         })
-        .collect();
-
-    Ok(WithWarnings::new(prepared_bundle, warnings))
+        .collect())
 }
 
 #[derive(Debug, Error)]
@@ -324,6 +356,7 @@ mod tests {
     use serde_json::json;
 
     use crate::InlineExecutor;
+    use crate::loader::memory::MemoryLoader;
     use crate::{
         CompilationDiagnostic, CompilationError, DiagnosticSeverity, Document, LoaderError,
         PdfCompiler, PreparedTemplate, RenderRequest, RenderService, Schema, TemplateBundle,
@@ -367,6 +400,23 @@ mod tests {
                 TemplateId::new("first").unwrap(),
                 TemplateId::new("second").unwrap(),
             ])
+        }
+    }
+
+    struct PrepareFailingCompiler;
+
+    #[async_trait]
+    impl PdfCompiler for PrepareFailingCompiler {
+        async fn prepare(&self, _: &TemplateSource) -> Result<PreparedTemplate, CompilationError> {
+            Err(CompilationError::failed("cannot prepare", None))
+        }
+
+        fn compile_prepared(
+            &self,
+            _: &PreparedTemplate,
+            _: &serde_json::Value,
+        ) -> Result<Document, CompilationError> {
+            unreachable!("preparation always fails")
         }
     }
 
@@ -476,6 +526,63 @@ mod tests {
         assert_eq!(loader.loads.load(Ordering::SeqCst), 1);
         assert_eq!(compiler.prepares.load(Ordering::SeqCst), 1);
         assert_eq!(compiler.compiles.load(Ordering::SeqCst), 2);
+    }
+
+    #[test]
+    fn prepare_one_loads_and_prepares_one_template_without_compiling() {
+        let loader = MemoryLoader::new(BTreeMap::from([
+            (TemplateId::new("invoice").unwrap(), bundle()),
+            (TemplateId::new("receipt").unwrap(), bundle()),
+        ]));
+        let compiler = Arc::new(CountingCompiler {
+            prepares: AtomicUsize::new(0),
+            compiles: AtomicUsize::new(0),
+        });
+        let dyn_compiler: Arc<dyn PdfCompiler> = compiler.clone();
+
+        let registry = futures_executor::block_on(TemplateRegistry::prepare_one(
+            &loader,
+            &dyn_compiler,
+            &TemplateId::new("invoice").unwrap(),
+        ))
+        .unwrap();
+
+        assert_eq!(registry.ids(), [TemplateId::new("invoice").unwrap()]);
+        assert!(
+            registry
+                .get(&TemplateId::new("invoice").unwrap())
+                .unwrap()
+                .schema()
+                .is_some()
+        );
+        assert_eq!(compiler.prepares.load(Ordering::SeqCst), 1);
+        assert_eq!(compiler.compiles.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn prepare_one_returns_load_and_prepare_errors() {
+        let id = TemplateId::new("invoice").unwrap();
+        let compiler: Arc<dyn PdfCompiler> = Arc::new(PrepareFailingCompiler);
+
+        let missing = futures_executor::block_on(TemplateRegistry::prepare_one(
+            &MemoryLoader::new(BTreeMap::new()),
+            &compiler,
+            &id,
+        ));
+        let broken = futures_executor::block_on(TemplateRegistry::prepare_one(
+            &MemoryLoader::new(BTreeMap::from([(id.clone(), bundle())])),
+            &compiler,
+            &id,
+        ));
+
+        assert!(matches!(
+            missing,
+            Err(super::TemplateRegistryError::Load { template, .. }) if template == id
+        ));
+        assert!(matches!(
+            broken,
+            Err(super::TemplateRegistryError::Prepare { template, .. }) if template == id
+        ));
     }
 
     #[test]
