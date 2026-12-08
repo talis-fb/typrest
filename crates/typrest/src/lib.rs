@@ -16,6 +16,7 @@ use tracing::error;
 use crate::args::{Args, Command};
 use crate::commands::check::run_check;
 use crate::commands::init::run_init;
+use crate::commands::render::{RenderCommand, run_render};
 use crate::commands::serve::run_serve;
 use crate::logging::subscriber;
 
@@ -47,6 +48,20 @@ pub fn run() -> ExitCode {
             } => run_serve(args.log_format, args.color, port, hostname, watch).await,
             Command::Check => run_check(args.log_format, args.color).await,
             Command::Init { path } => run_init(path).await,
+            Command::Render {
+                template,
+                output,
+                payload,
+                payload_file,
+            } => {
+                let command = RenderCommand {
+                    template,
+                    output,
+                    payload,
+                    payload_file,
+                };
+                run_render(args.log_format, args.color, command).await
+            }
         }
     });
     // Detached blocking work, such as an abandoned compilation, must not delay process exit.

@@ -10,6 +10,7 @@ typrest [--log-format <pretty|json>] [--color <auto|always|never>] <command>
 
 typrest init [PATH]
 typrest check
+typrest render <TEMPLATE_ID> --output <PATH> [--payload <JSON> | --payload-file <PATH|->]
 typrest serve [--port <PORT>] [--hostname <IPV4>] [--watch]
 typrest --version
 typrest --help
@@ -39,6 +40,38 @@ typrest check
 It loads the templates, downloads any Typst packages they need, and renders each one with sample
 data. It exits with `0` when all templates work, warnings included, and with `1` when any fails.
 Use it in continuous integration; see [Check and live reload](/docs/development/).
+
+## `typrest render`
+
+Renders one template to a PDF file, without starting a server.
+
+```bash
+typrest render hello-world -o hello.pdf
+typrest render hello-world -o hello.pdf --payload '{"name":"Ada"}'
+typrest render financial/invoice --payload-file invoice.json --output out/invoice.pdf
+cat order.json | typrest render financial/invoice --payload-file - -o invoice.pdf
+```
+
+| Argument | Meaning |
+|---|---|
+| `<TEMPLATE_ID>` | The template's folder path, as in its address: `financial/invoice` |
+| `-o, --output <PATH>` | Required. The PDF file to write; its folder must exist. Writing to stdout (`-`) is not supported |
+| `--payload <JSON>` | The data, written on the command line |
+| `--payload-file <PATH>` | A file with the data. `-` reads it from stdin |
+
+Give at most one of `--payload` and `--payload-file`. With neither, the data is `{}`, so the
+schema's defaults apply. Relative paths start at the folder you run the command from.
+
+The data is checked against the template's schema, as in an HTTP request. The output file is
+replaced only when the render succeeds, so a failure leaves your previous PDF in place.
+
+Only the template you name is loaded, so a broken template elsewhere in the project does not stop
+it. It also skips the sample-data check that `serve` runs, so use `typrest check` to know that the
+server will start.
+
+It exits with `0` on success, `1` when the render fails, and `2` when the arguments are wrong. A
+failure names its kind, for example `schema_validation_failed`, `template_not_found`, or
+`compilation_failed`; scripts can read it from the `error_kind` field with `--log-format json`.
 
 ## `typrest serve`
 
@@ -72,7 +105,7 @@ These go before or after the command name.
 
 ## Finding the project
 
-`check` and `serve` look for `typrest.toml` in the current folder, then in each folder above it.
+`check`, `render`, and `serve` look for `typrest.toml` in the current folder, then in each folder above it.
 You can run them from anywhere inside a project.
 
 ## Environment

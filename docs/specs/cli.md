@@ -1,13 +1,14 @@
 # CLI specification
 
 - **Status:** Current
-- **Scope:** The `typrest` command line: project discovery, `init`, `check`, `serve`, and global
-  options, implemented in `crates/typrest/src/commands/`.
+- **Scope:** The `typrest` command line: project discovery, `init`, `check`, `render`, `serve`, and
+  global options, implemented in `crates/typrest/src/commands/`.
 
 ## Purpose
 
 The Typrest CLI manages filesystem-mode projects. It creates a project with `typrest init`, validates
-all templates with `typrest check`, and starts the HTTP server with `typrest serve`.
+all templates with `typrest check`, renders one template to a file with `typrest render`, and starts
+the HTTP server with `typrest serve`.
 
 ## Requirements
 
@@ -19,10 +20,12 @@ typrest --version
 
 typrest init [path]
 typrest check
+typrest render <TEMPLATE_ID> --output <PATH> [--payload <JSON> | --payload-file <PATH|->]
 typrest serve [--port <port>] [--hostname <ipv4>] [--watch]
 ```
 
-- **REQ-CLI-001:** The CLI MUST provide the commands `init`, `check`, and `serve` and no others.
+- **REQ-CLI-001:** The CLI MUST provide the commands `init`, `check`, `render`, and `serve` and no
+  others.
 - **REQ-CLI-002:** Global options MAY appear before or after the subcommand.
 - **REQ-CLI-003:** The process MUST exit successfully only when the selected command completes
   successfully. A `serve` stopped by `SIGTERM` or `SIGINT` that drains in time completes
@@ -50,8 +53,9 @@ project/
       brand.typ
 ```
 
-- **REQ-CLI-010:** `check` and `serve` MUST walk upward from the current working directory and use the
-  nearest ancestor containing `typrest.toml`. A missing file MUST fail the command.
+- **REQ-CLI-010:** `check`, `render`, and `serve` MUST walk upward from the current working
+  directory and use the nearest ancestor containing `typrest.toml`. A missing file MUST fail the
+  command.
 - **REQ-CLI-011:** `templates_root` MUST be resolved relative to that project root. Path and validation
   rules are in the [`typrest.toml` specification](typrest-toml.md).
 - **REQ-CLI-012:** Template discovery MUST follow the [template layout](templates.md).
@@ -114,6 +118,46 @@ typrest init [path]
   compilation starts and completes, and a successful check reports `templates ready: <count>`.
   Missing packages report installation start and completion. Package cache hits use `DEBUG` and are
   hidden by the default filter. Warnings and errors also use stdout.
+
+### `typrest render`
+
+```text
+typrest render <TEMPLATE_ID> --output <PATH> [--payload <JSON> | --payload-file <PATH|->]
+```
+
+| Argument | Default | Behavior |
+|---|---|---|
+| `<TEMPLATE_ID>` | required | Template ID, with the grammar of the HTTP path (`REQ-TPL-001` to `REQ-TPL-003`) |
+| `-o, --output <PATH>` | required | PDF file to write |
+| `--payload <JSON>` | none | JSON payload given inline |
+| `--payload-file <PATH>` | none | File containing the JSON payload; `-` reads stdin to end of file |
+
+- **REQ-CLI-060:** `render` MUST render one template to a PDF file without starting a server. The
+  PDF MUST NOT be written to stdout.
+- **REQ-CLI-061:** A missing or empty `--output`, `--output -`, or the use of both `--payload` and
+  `--payload-file` MUST be a usage error with exit status `2`.
+- **REQ-CLI-062:** Without a payload option, and for an empty payload file or stream, the payload
+  MUST be `{}`. An empty `--payload` value is invalid JSON. `[server].max_body_bytes` MUST NOT
+  apply.
+- **REQ-CLI-063:** Relative `--output` and `--payload-file` paths MUST resolve from the current
+  directory, not the project root.
+- **REQ-CLI-064:** The output's parent MUST be an existing directory and is not created.
+- **REQ-CLI-065:** The template ID MUST be one that template discovery lists (`REQ-CLI-012`). The
+  error SHOULD suggest up to three close template IDs.
+- **REQ-CLI-066:** `render` MUST load and prepare only the selected template, including `_shared/`,
+  so a broken unrelated template does not block it. Packages resolve as in `REQ-CLI-032`.
+- **REQ-CLI-067:** `render` MUST NOT warm-compile the template. It therefore does not prove that
+  `serve` would start; `check` does.
+- **REQ-CLI-068:** Schema validation, defaults, and compilation MUST behave as on the HTTP render
+  route (`REQ-HTTP-020` to `REQ-HTTP-025`).
+- **REQ-CLI-069:** The output file MUST be written only after a successful render. A failure MUST
+  leave an existing file unchanged.
+- **REQ-CLI-070:** `render` MUST exit with status `0` on success, warnings included, and `1` on any
+  failure other than a usage error.
+- **REQ-CLI-071:** A failure other than a project configuration failure MUST end with one `ERROR`
+  `render.failed` event. Its `error_kind` MUST be the matching `REQ-HTTP-041` code,
+  `pdf_export_failed`, or one of `payload_read_failed`, `output_write_failed`,
+  `template_load_failed`, and `template_prepare_failed`.
 
 ### `typrest serve`
 
@@ -179,8 +223,9 @@ None. The generated project in REQ-CLI-021 to REQ-CLI-023 is the canonical examp
 
 ## Non-goals
 
-Store commands, publishing, remote registries, and environment-variable configuration overrides
-are not part of this specification.
+Writing the PDF to stdout, formats other than PDF, batch rendering, Store commands, publishing,
+remote registries, and environment-variable configuration overrides are not part of this
+specification.
 
 ## Related documents
 

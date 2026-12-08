@@ -12,6 +12,9 @@ payload-dependent render failures. A `CompilationReport` preserves all errors an
 order. This specification defines what a diagnostic contains and how it is presented to CLI users
 and HTTP clients.
 
+*Pre-build* diagnostics come from `typrest check`, server startup, watch reloads, and
+`typrest render`. *Runtime* diagnostics come from the server's render requests.
+
 ## Requirements
 
 ### Diagnostic model
