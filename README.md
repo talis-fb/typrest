@@ -22,7 +22,7 @@
 
 <p align="center">
   <a href="https://typrest.talison.dev">Website</a> ·
-  <a href="https://typrest.talison.dev/docs/quick-start/">Quick start</a> ·
+  <a href="https://typrest.talison.dev/docs/start-here/quick-start/">Quick start</a> ·
   <a href="https://typrest.talison.dev/docs/">Documentation</a> ·
   <a href="https://typrest.talison.dev/examples/">Examples</a>
 </p>
@@ -55,7 +55,7 @@ docker run --rm -p 127.0.0.1:8080:8080 ghcr.io/talis-fb/typrest:latest
 ```
 
 A Linux binary, `cargo install`, and building from source are covered in the
-[install guide](https://typrest.talison.dev/docs/install/).
+[install guide](https://typrest.talison.dev/docs/start-here/install/).
 
 ## Quick start
 
@@ -85,20 +85,20 @@ The template behind that route is `templates/hello-world/main.typ`:
 ```
 
 Open `http://127.0.0.1:8080/_webui/` to try templates in the browser. The
-[quick start](https://typrest.talison.dev/docs/quick-start/) walks through each step.
+[quick start](https://typrest.talison.dev/docs/start-here/quick-start/) walks through each step.
 
 > [!WARNING]
 > Typrest has no authentication. Keep it on a private network and read
-> [Run in production](https://typrest.talison.dev/docs/deploy/) before deploying it.
+> [Deploy guide](https://typrest.talison.dev/docs/using/deploy/).
 
 ## Documentation
 
 | | |
 |---|---|
-| [Write templates](https://typrest.talison.dev/docs/templates/) | Layout, shared files, fonts, images, and Typst packages |
-| [Validate the data](https://typrest.talison.dev/docs/schemas/) | Describe what each template expects with `schema.yml` |
-| [Integrate with your system](https://typrest.talison.dev/docs/integrate/) | Call Typrest from your own code |
-| [Run in production](https://typrest.talison.dev/docs/deploy/) | Deploy and secure the service |
+| [Write templates](https://typrest.talison.dev/docs/using/templates/) | Layout, shared files, fonts, images, and Typst packages |
+| [Validate the data](https://typrest.talison.dev/docs/using/schemas/) | Describe what each template expects with `schema.yml` |
+| [Integrate with your system](https://typrest.talison.dev/docs/start-here/integrate/) | Call Typrest from your own code |
+| [Run in production](https://typrest.talison.dev/docs/using/deploy/) | Deploy and secure the service |
 | [Reference](https://typrest.talison.dev/docs/reference/cli/) | The CLI, `typrest.toml`, and the HTTP API |
 | [Examples](examples/README.md) | Complete projects: invoice, report, resume, certificate, and more |
 

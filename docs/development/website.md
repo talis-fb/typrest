@@ -57,10 +57,11 @@ contract for contributors and are not published.
 
 The folders under `website/src/content/docs/docs/` are the docs tree. A page's URL follows its
 path (`start-here/install.mdx` is `/docs/start-here/install/`, `using/templates.mdx` is
-`/docs/using/templates/`), each folder is a sidebar group, and pages at the top level are links
-above the groups. The `sidebar` in `website/astro.config.mjs` lists the groups, their labels, and
-extra links; Starlight fills each group from its folder, so adding a page is adding a file, and
-adding a folder is adding a group there.
+`/docs/using/templates/`), and each folder is a sidebar group. The `sidebar` in
+`website/astro.config.mjs` lists the groups, their labels, and extra links; Starlight fills each
+group from its folder, so adding a page to a folder is adding a file. A new folder needs its own
+group there, and a page at the top level, such as `index.mdx`, appears only when listed there by
+name.
 
 Within a group, pages with `sidebar.order` in their frontmatter come first, lowest number first,
 then the rest alphabetically by file name:
@@ -74,7 +75,8 @@ sidebar:
 ```
 
 The sidebar label of a page is its `title`, or `sidebar.label` when set. Moving a page changes its
-URL: update links to it, including the `README.md` ones.
+URL: update links to it, and propose the matching `README.md` change to the maintainer (see the
+[README policy](../README.md#readme-policy)).
 
 Rules for these pages:
 

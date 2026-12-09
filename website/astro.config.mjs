@@ -51,14 +51,9 @@ export default defineConfig({
         'docs',
         { label: 'Start here', items: [{ autogenerate: { directory: 'docs/start-here' } }] },
         { label: 'Using Typrest', items: [{ autogenerate: { directory: 'docs/using' } }] },
-        { 
-          label: 'Reference', 
-          items: [
-            { autogenerate: { directory: 'docs/reference' } },
-          ],
-        },
-        { 
-          label: 'Project', 
+        { label: 'Reference', items: [{ autogenerate: { directory: 'docs/reference' } }] },
+        {
+          label: 'Project',
           items: [
             { autogenerate: { directory: 'docs/project' } },
             { label: 'Contributing', link: repoFile('CONTRIBUTING.md'), attrs: { target: '_blank' } },

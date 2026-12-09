@@ -290,6 +290,10 @@ Any language with an HTTP client works the same way:
 3. If the status is `200`, the response body is the PDF.
 4. Otherwise, the body is a JSON object with an `error` code and a `message`.
 
+### Complete programs
+
+The repository has longer versions of the curl, Node, and Python clients, with full error
+reporting, in <a href={`${REPO_URL}/tree/${REPO_BRANCH}/examples/clients`}><code>examples/clients</code></a>.
 
 ## Common setups
 
@@ -298,6 +302,12 @@ Any language with an HTTP client works the same way:
 - **A background job** renders a month of statements overnight and stores them.
 - **Several services** in different languages share one Typrest and one set of templates, so every
   document carries the same brand.
+
+<Aside type="tip">
+  To make a browser download the file with a name of your choosing, add your own
+  `Content-Disposition` header when you pass the PDF on, for example
+  `attachment; filename="invoice-0142.pdf"`.
+</Aside>
 
 These setups combine well. One Typrest on your private network can serve all of its callers, each
 one posting to the address of the template it needs:
@@ -352,4 +362,3 @@ You set the limits in [`typrest.toml`](/docs/reference/configuration/#server-lim
 - **Format in the template.** Send raw numbers and dates, and let the template decide how they
   look. One template can then serve several systems.
 - **Check that it is up.** `GET /_healthz` answers `{"status":"ok"}` whenever Typrest is running.
-
