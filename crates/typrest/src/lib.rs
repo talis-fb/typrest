@@ -47,7 +47,7 @@ pub fn run() -> ExitCode {
                 watch,
             } => run_serve(args.log_format, args.color, port, hostname, watch).await,
             Command::Check => run_check(args.log_format, args.color).await,
-            Command::Init { path } => run_init(path).await,
+            Command::Init { path, agents } => run_init(path, agents).await,
             Command::Render {
                 template,
                 output,

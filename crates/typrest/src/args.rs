@@ -72,6 +72,10 @@ pub enum Command {
         /// Target directory to initialize.
         #[arg(value_name = "PATH")]
         path: Option<PathBuf>,
+
+        /// Also write instructions and a skill for AI coding agents.
+        #[arg(long)]
+        agents: bool,
     },
 }
 
@@ -209,11 +213,12 @@ mod tests {
     fn parses_init_command() {
         let args = Args::parse_from(["typrest", "init"]);
 
-        let Command::Init { path } = args.command else {
+        let Command::Init { path, agents } = args.command else {
             panic!("expected init command");
         };
 
         assert!(path.is_none());
+        assert!(!agents);
     }
 
     #[test]
@@ -236,11 +241,18 @@ mod tests {
     fn parses_init_command_with_path() {
         let args = Args::parse_from(["typrest", "init", "invoice"]);
 
-        let Command::Init { path } = args.command else {
+        let Command::Init { path, .. } = args.command else {
             panic!("expected init command");
         };
 
         assert_eq!(path, Some(PathBuf::from("invoice")));
+    }
+
+    #[test]
+    fn parses_init_agents_flag() {
+        let args = Args::parse_from(["typrest", "init", "invoice", "--agents"]);
+
+        assert!(matches!(args.command, Command::Init { agents: true, .. }));
     }
 
     #[test]

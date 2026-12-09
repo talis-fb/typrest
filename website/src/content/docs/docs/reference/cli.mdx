@@ -8,7 +8,7 @@ sidebar:
 ```text
 typrest [--log-format <pretty|json>] [--color <auto|always|never>] <command>
 
-typrest init [PATH]
+typrest init [PATH] [--agents]
 typrest check
 typrest render <TEMPLATE_ID> --output <PATH> [--payload <JSON> | --payload-file <PATH|->]
 typrest serve [--port <PORT>] [--hostname <IPV4>] [--watch]
@@ -23,11 +23,16 @@ Creates a new project.
 ```bash
 typrest init            # in the current folder
 typrest init demo       # in a new folder named demo
+typrest init demo --agents
 ```
 
 It writes a `typrest.toml` with the Web UI turned on, and a `hello-world` template with a schema.
 It never overwrites: if the folder already has a `typrest.toml` or a `templates` folder, it stops
 with an error.
+
+| Option | Meaning |
+|---|---|
+| `--agents` | Also write `AGENTS.md`, `CLAUDE.md`, and the Typrest skill for [AI coding agents](/docs/ai-agents/). Each one that already exists is kept, with a note on what to add by hand |
 
 ## `typrest check`
 

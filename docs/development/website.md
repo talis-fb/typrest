@@ -57,7 +57,7 @@ contract for contributors and are not published.
 | Sidebar group | Pages under `website/src/content/docs/docs/` |
 |---|---|
 | Start here | `index.mdx`, `install.mdx`, `quick-start.mdx` |
-| Build templates | `templates.mdx`, `schemas.mdx`, `web-ui.mdx`, `development.mdx` |
+| Build templates | `templates.mdx`, `schemas.mdx`, `web-ui.mdx`, `development.mdx`, `ai-agents.mdx` |
 | Integrate | `integrate/index.mdx`, `integrate/clients.mdx` |
 | Run it | `deploy.mdx` |
 | Reference | `reference/cli.mdx`, `reference/configuration.mdx`, `reference/http-api.mdx` |
@@ -189,6 +189,9 @@ context.
 false, every page carries `<meta name="robots" content="noindex, nofollow">` and `robots.txt`
 disallows everything. Set it to `true` and redeploy at launch; `robots.txt` then allows crawling
 and points to the sitemap.
+
+The same flag turns on `starlight-llms-txt`, which writes `/llms.txt` and `/llms-full.txt` from the
+rendered docs pages for AI agents, and the link to them on the "Use with AI agents" page.
 
 ## Analytics
 

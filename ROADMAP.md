@@ -50,6 +50,12 @@ rendered over HTTP with payload validation and structured diagnostics.
 - [x] One stdout tracing stream with specialized annotated compiler diagnostics
 - [x] Unit, integration, server, CLI, and end-to-end test coverage
 
+### AI Agent Context
+
+- [x] `typrest` Agent Skill and `AGENTS.md` template in `crates/typrest/agents/`
+- [x] `typrest init --agents` for Claude Code, Codex, and OpenCode
+- [x] `skills.sh.json` for `npx skills add talis-fb/typrest`, and a user guide page
+
 ### Development Web UI
 
 - [x] Optional embedded Svelte UI with committed Vite output
@@ -98,6 +104,15 @@ rendered over HTTP with payload validation and structured diagnostics.
   guides, a pruned ADR set, and implementation plans (see [`docs/README.md`](docs/README.md))
 - [ ] Keep specifications and examples synchronized in every future behavior change
 - [x] Run `scripts/check-doc-links.py` in CI, together with the Web UI build and `webui/dist` drift check
+
+### AI Agent Context Follow-ups
+
+- [ ] Run the prompts in `scripts/agent-evals/` with and without the skill
+- [ ] Verify that Claude Code and Codex load the files written by `init --agents`
+- [ ] Publish `llms.txt` and `llms-full.txt`: generated once `SITE_INDEXABLE` is `true`
+- [ ] Decide how an existing project updates its agent files after a binary upgrade
+
+See the [plan](docs/plans/ai-agent-context.md).
 
 ### Website Launch
 

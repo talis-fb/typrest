@@ -1,0 +1,37 @@
+schemaVersion: v1
+request:
+  body:
+    type: object
+    properties:
+      number:
+        type: string
+        required: true
+      customer:
+        type: object
+        required: true
+        properties:
+          name:
+            type: string
+            required: true
+      currency:
+        type: string
+        enum: [USD, EUR, BRL]
+        default: USD
+      items:
+        type: array
+        required: true
+        items:
+          type: object
+          properties:
+            name:
+              type: string
+              required: true
+            quantity:
+              type: number
+              default: 1
+            unit_price:
+              type: number
+              required: true
+      notes:
+        type: string
+        default: ""
