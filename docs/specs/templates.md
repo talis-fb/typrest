@@ -49,6 +49,8 @@ templates, what each template can see, and what authors may import.
   template in watch mode. See [template lifecycle](../architecture/template-lifecycle.md).
 - **REQ-TPL-024:** Template source MUST be self-contained: Typst MUST NOT read the physical
   filesystem during compilation.
+- **REQ-TPL-025:** A path beginning with `/` MUST resolve from the rendered template's source root,
+  and a relative path from the file that contains it, including a file under `_shared/`.
 
 ### Schema files
 

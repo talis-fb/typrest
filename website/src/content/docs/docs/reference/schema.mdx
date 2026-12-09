@@ -1,0 +1,217 @@
+---
+title: schema.yml
+description: Every rule of the schema.yml format, how request data is checked against it, and the mistakes that stop a template from loading.
+sidebar:
+  order: 4
+---
+
+import { repoFile } from '~/config';
+
+`schema.yml` describes the data a template expects. This page lists every rule of the format.
+For a gentler introduction, with examples, see [Validate the data](/docs/using/schemas/).
+
+The format is Typrest's own. It is not JSON Schema or OpenAPI, although it borrows some of their
+words.
+
+## The file
+
+- The file is named `schema.yml` and sits next to the template's `main.typ`. Each template has at
+  most one.
+- It is optional. A template without one accepts any JSON.
+- `schema.yaml` is refused: the template does not load, and the error asks you to rename it to
+  `schema.yml`.
+- Older projects may use `schema.json`, the same format written as JSON. It still works, but a
+  template may not have both `schema.yml` and `schema.json`.
+- The file holds a single YAML document. A second document after `---` is an error.
+- Comments (`# ...`) are allowed anywhere.
+- A key may appear only once in a mapping. A repeated key is an error.
+- Only `true` and `false` are booleans. Words such as `yes`, `no`, `on`, and `off` are plain
+  strings, so `enum: [on, off]` lists two strings, and `required: yes` is an error.
+
+## Document shape
+
+```yaml
+schemaVersion: v1
+request:
+  body:
+    type: object
+    properties:
+      name:
+        type: string
+        required: true
+```
+
+| Key | Required | Meaning |
+|---|---|---|
+| `schemaVersion` | yes | The version of the format. Always the string `v1` |
+| `request` | yes | What the schema checks. It holds only `body` |
+| `request.body` | yes | A [field](#field-keys) that describes the whole JSON body of a request |
+
+Only the request body is checked. Keys that Typrest does not know, at any level, are ignored
+without a warning. A misspelled key, or one borrowed from JSON Schema such as `minLength` or
+`pattern`, has no effect.
+
+## Field keys
+
+A field describes one value. `request.body` is a field, and so is every entry under `properties`
+and the value of `items`. Every key is optional, and an empty field, `{}`, accepts any value.
+
+| Key | Allowed values | Meaning | Rule |
+|---|---|---|---|
+| `type` | `string`, `number`, `boolean`, `object`, `array`, `null` | The kind of value. See [Types](#types) | One type only |
+| `required` | `true` or `false` (default `false`) | The property must be present in its object | Only matters on a property inside `properties` |
+| `default` | Any JSON value | Used when the property is missing | Must match `type`, when `type` is set |
+| `enum` | A list of values | The value must equal one of them | All members of one type, matching `type` when it is set |
+| `properties` | A mapping from names to fields | The fields of an object | Only with `type: object` |
+| `items` | One field | Applies to every element of an array | Only with `type: array` |
+
+## Types
+
+| `type` | Accepts |
+|---|---|
+| `string` | A JSON string, including `""` |
+| `number` | Any JSON number, whole or not, such as `3` or `2.5` |
+| `boolean` | `true` or `false` |
+| `object` | A JSON object |
+| `array` | A JSON array, including `[]` |
+| `null` | `null` |
+
+A field without `type` accepts a value of any type; its `enum` and `default` still apply.
+
+A field has a single type. There are no union types: `type: [string, "null"]` is an error, and so
+is a type that is not in the table, such as `integer`.
+
+## Objects and lists
+
+- `properties` checks each property it names, as deep as the data goes.
+- Properties that the schema does not name are kept and passed to the template untouched. They
+  never cause an error.
+- `items` checks every element of the array with the same field. An empty array is always valid.
+
+## Required, missing, and `null`
+
+- `required: true` checks that a property is present, not what it holds. `""`, `0`, `false`, `[]`,
+  and `null` are all present.
+- A missing property that is not required is left out, unless it has a `default`.
+- `required` is checked before defaults are applied. A required property with a `default` is still
+  required, and the default is used only for the [sample data](#sample-data).
+- A default never replaces a value that was sent, not even `null`. An explicit `null` is checked
+  like any other value, so it fails `type: string` and passes `type: null` or a field without
+  `type`.
+- Defaults apply at any depth, including to properties of objects inside array items. A value
+  filled in from a default is then checked like a value that was sent.
+
+## How data is checked
+
+Each field is checked in this order:
+
+1. If the property is missing: report it when it is required; otherwise use the default, or leave
+   it out.
+2. Check `type`.
+3. Check `enum`. The value must equal a member exactly, so `"5"` does not match `5`, and `"usd"`
+   does not match `"USD"`. An empty `enum: []` accepts no value at all.
+4. Check each of `properties`, for an object.
+5. Check each element against `items`, for an array.
+
+When a value fails step 2 or 3, Typrest stops looking inside that value, but it carries on with
+the rest of the data. A request is answered with every problem found, not just the first one.
+
+Each problem names the field with a path. `$` is the whole body, `$.customer.name` is the `name`
+of the `customer` object, and `$.items[0].unit_price` is the `unit_price` of the first item.
+
+Over HTTP, a request with problems gets status `422`:
+
+```json
+{
+  "error": "schema_validation_failed",
+  "message": "Payload validation failed",
+  "violations": [
+    { "field": "$.currency", "issue": "invalid enum value \"GBP\"" },
+    { "field": "$.customer.name", "issue": "required field missing" },
+    { "field": "$.items[0].unit_price", "issue": "expected type number, got string" },
+    { "field": "$.items[1].name", "issue": "required field missing" }
+  ]
+}
+```
+
+The `issue` is one of:
+
+| Issue | Cause |
+|---|---|
+| `required field missing` | A required property is not in the data |
+| `expected type number, got string` | The value has the wrong type. The two words name the expected and the actual type |
+| `invalid enum value "GBP"` | The value is not in `enum`. It is shown as JSON |
+
+[`typrest render`](/docs/reference/cli/#typrest-render) reports the same problems, one per line,
+and exits with an error. It leaves the rejected value out of the `invalid enum value` line,
+because request data is never written to the logs.
+
+## Sample data
+
+Before it accepts requests, Typrest renders every template once with sample data; see
+[Templates are checked with sample data](/docs/using/templates/#templates-are-checked-with-sample-data).
+The sample is built from the schema. For each field it takes the first that applies:
+
+1. the field's `default`, even when it is `null`;
+2. the first member of its `enum`;
+3. an empty value for its type: `""` for `string`, `0` for `number`, `false` for `boolean`, `[]`
+   for `array`, and `null` for `null`;
+4. `null` for a field without `type`.
+
+An object is built from all of its `properties`, required or not, each by the same rules. An array
+is always empty, so `items` never contributes to the sample. A template without a schema is
+checked with `{}`.
+
+The sample is then checked against the schema like a request, before the template runs.
+
+## Errors at load time
+
+A mistake in the schema stops the template from loading. `typrest check` and `typrest serve`
+report it and exit before any request is accepted. While `typrest serve --watch` runs, a mistake
+in an edited schema is reported and the template keeps its last working version. A schema mistake
+never becomes an error answer to a request. These are the mistakes:
+
+- invalid YAML, a repeated key, or more than one document;
+- a missing `schemaVersion`, or one other than `v1`;
+- a missing `request` or `request.body`, or one with the wrong shape;
+- a `type` that is not one of the six types, or a list of types;
+- `properties` on a field whose `type` is not `object`, or that has no `type`;
+- `items` on a field whose `type` is not `array`, or that has no `type`;
+- a `default` that does not match `type`;
+- `enum` members of different types, or a member that does not match `type`;
+- a value of the wrong kind for a key, such as `required: yes`;
+- a `schema.yaml` file, or both `schema.yml` and `schema.json` in one template.
+
+The error names the template and, for a structural mistake, the field. In that path, `[]` stands
+for "every element of the array". For this schema:
+
+```yaml
+schemaVersion: v1
+request:
+  body:
+    type: object
+    properties:
+      items:
+        type: array
+        items:
+          type: object
+          properties:
+            quantity:
+              type: number
+              default: "1"
+```
+
+`typrest check` prints:
+
+```text
+INFO compiling template `invoice`
+ERROR failed to compile template `invoice`
+ERROR template `invoice`: invalid schema: invalid schema at $.items[].quantity: default value must have type number
+ERROR template compilation failed
+```
+
+## The exact contract
+
+This page describes the format for people who write schemas. The precise rules, kept in step with
+the tests, are in the <a href={repoFile('docs/specs/schema-v1.md')}>Schema v1 specification</a> in
+the repository.

@@ -5,11 +5,13 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import tailwindcss from '@tailwindcss/vite';
 import icon from 'astro-icon';
+import mermaid from 'astro-mermaid';
 import starlightLinksValidator from 'starlight-links-validator';
 import starlightLlmsTxt from 'starlight-llms-txt';
 
-import { REPO_URL, REPO_BRANCH, SITE_URL, SITE_NAME, SITE_DESCRIPTION, SITE_INDEXABLE } from './src/config.ts';
+import { REPO_URL, REPO_BRANCH, SITE_URL, SITE_NAME, SITE_DESCRIPTION, SITE_INDEXABLE, repoFile } from './src/config.ts';
 import { headTags } from './src/lib/head.ts';
+import { mermaidConfig } from './src/lib/mermaid.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -19,6 +21,9 @@ export default defineConfig({
 
   integrations: [
     icon({ include: { tabler: ['arrow-right', 'brand-github', 'copy', 'device-laptop', 'moon', 'sun'] } }),
+    // Renders ```mermaid fences in the browser. It must come before starlight(), and it follows
+    // the `data-theme` attribute.
+    mermaid({ autoTheme: true, enableLog: false, mermaidConfig }),
     starlight({
       title: SITE_NAME,
       description: SITE_DESCRIPTION,
@@ -40,26 +45,18 @@ export default defineConfig({
       editLink: { baseUrl: `${REPO_URL}/edit/${REPO_BRANCH}/website/` },
       // The landing layout provides the site-wide 404 page.
       disable404Route: true,
+      // One group per folder under src/content/docs/docs/. Pages are ordered by their
+      // `sidebar.order` frontmatter, then alphabetically.
       sidebar: [
-        { label: 'Start here', items: ['docs', 'docs/install', 'docs/quick-start'] },
-        {
-          label: 'Build templates',
-          items: ['docs/templates', 'docs/schemas', 'docs/web-ui', 'docs/development', 'docs/ai-agents'],
-        },
-        { label: 'Integrate', items: ['docs/integrate', 'docs/integrate/clients'] },
-        { label: 'Run it', items: ['docs/deploy'] },
-        {
-          label: 'Reference',
-          items: ['docs/reference/cli', 'docs/reference/configuration', 'docs/reference/http-api'],
-        },
+        'docs',
+        { label: 'Start here', items: [{ autogenerate: { directory: 'docs/start-here' } }] },
+        { label: 'Using Typrest', items: [{ autogenerate: { directory: 'docs/using' } }] },
+        { label: 'Reference', items: [{ autogenerate: { directory: 'docs/reference' } }] },
         {
           label: 'Project',
           items: [
-            'docs/architecture',
-            'docs/roadmap',
-            { label: 'Examples', link: '/examples/' },
-            { label: 'Contributing', link: `${REPO_URL}/blob/${REPO_BRANCH}/CONTRIBUTING.md`, attrs: { target: '_blank' } },
-            { label: 'License', link: `${REPO_URL}/blob/${REPO_BRANCH}/LICENSE`, attrs: { target: '_blank' } },
+            { autogenerate: { directory: 'docs/project' } },
+            { label: 'Contributing', link: repoFile('CONTRIBUTING.md'), attrs: { target: '_blank' } },
           ],
         },
       ],

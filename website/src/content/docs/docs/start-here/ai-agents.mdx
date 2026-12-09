@@ -1,6 +1,8 @@
 ---
 title: Use with AI agents
 description: Give Claude Code, Codex, or OpenCode what they need to write correct Typrest templates, schemas, and client code.
+sidebar:
+  order: 4
 ---
 
 import { Aside, Code } from '@astrojs/starlight/components';
@@ -42,11 +44,8 @@ about Typrest. Install it with the [`skills` tool](https://github.com/vercel-lab
 needs Node.js. From your project folder:
 
 ```bash
-npx skills add talis-fb/typrest -a claude-code -a codex -a opencode --copy
+npx skills add talis-fb/typrest
 ```
-
-Commit the result. `--copy` writes real files instead of links, which work on every system and in
-Git. Claude Code gets `.claude/skills/typrest/`; Codex and OpenCode share `.agents/skills/typrest/`.
 
 To install it once for all your projects, add `-g`:
 
@@ -56,7 +55,7 @@ npx skills add talis-fb/typrest -g
 
 Take the version that matches your `typrest --version`:
 
-<Code code={`npx skills add talis-fb/typrest@v${TYPREST_VERSION} --skill typrest`} lang="bash" />
+<Code code={`npx skills add talis-fb/typrest@v${TYPREST_VERSION}`} lang="bash" />
 
 ## Notes for each agent
 

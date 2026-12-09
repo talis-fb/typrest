@@ -1,6 +1,8 @@
 ---
 title: Web UI
 description: Use the built-in Web UI to fill in a template's data and preview the PDF while you write it.
+sidebar:
+  order: 5
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -33,7 +35,7 @@ To turn it off, set `web_ui = false` or remove the line, then restart Typrest.
 ## What you can do
 
 - **Browse your templates.** The list shows every template the server has loaded.
-- **Fill in a form.** When a template has a [schema](/docs/schemas/), the Web UI builds a form
+- **Fill in a form.** When a template has a [schema](/docs/using/schemas/), the Web UI builds a form
   from it, with the right control for each field and the defaults filled in.
 - **Edit raw JSON.** Switch to the **Raw JSON** tab to paste a real request from your application, or to
   work with a template that has no schema.
@@ -54,5 +56,5 @@ If you add or remove a template, refresh the page to update the list.
 <Aside type="caution" title="For your own machine">
   The Web UI is a tool for writing templates, and it has no login. Anyone who can reach it can
   render any template. Use it on your own computer, and turn it off on servers that others can
-  reach. See [Run in production](/docs/deploy/).
+  reach. See [Deploy](/docs/using/deploy/).
 </Aside>

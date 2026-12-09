@@ -16,9 +16,9 @@ themes.
 | Path | Holds |
 |---|---|
 | `website/src/config.ts` | Site URL, repository URL, the release that install commands point at, analytics token, and the `SITE_INDEXABLE` flag |
-| `website/astro.config.mjs` | Astro and Starlight configuration, sidebar, and head tags |
+| `website/astro.config.mjs` | Astro and Starlight configuration, head tags, and the docs sidebar |
 | `website/src/pages/` | Landing pages; `robots.txt` is generated from `SITE_INDEXABLE` |
-| `website/src/content/docs/docs/` | The docs pages, hand-written as `.mdx` |
+| `website/src/content/docs/docs/` | The docs pages, hand-written as `.mdx`; their folders make the sidebar |
 | `website/src/lib/examples.ts` | Builds the examples gallery from `examples/README.md` |
 | `website/scripts/` | `sync-brand.mjs` and `capture-webui.mjs` |
 | `website/public/examples/` | Rendered example PDFs, committed |
@@ -45,8 +45,9 @@ fails when a link in a docs page is broken (`starlight-links-validator`). The va
 see the landing pages, so check links to `/docs/...` in `website/src/pages/`,
 `website/src/components/`, and `website/src/navigation.ts` by hand when a docs page moves.
 
-Two build warnings are expected: astro-icon finds no local `src/icons/` folder (the site uses
-Tabler icons only), and Starlight's optional `i18n` collection is empty.
+Three build warnings are expected: astro-icon finds no local `src/icons/` folder (the site uses
+Tabler icons only), Starlight's optional `i18n` collection is empty, and Vite reports chunks over
+500 kB. Those chunks are Mermaid's, which only pages with a [diagram](#diagrams) load.
 
 ## Docs pages
 
@@ -54,16 +55,28 @@ The docs at `/docs` are a user guide, written by hand for people who use Typrest
 copy of `docs/`: the specifications, architecture documents, and ADRs in this repository stay the
 contract for contributors and are not published.
 
-| Sidebar group | Pages under `website/src/content/docs/docs/` |
-|---|---|
-| Start here | `index.mdx`, `install.mdx`, `quick-start.mdx` |
-| Build templates | `templates.mdx`, `schemas.mdx`, `web-ui.mdx`, `development.mdx`, `ai-agents.mdx` |
-| Integrate | `integrate/index.mdx`, `integrate/clients.mdx` |
-| Run it | `deploy.mdx` |
-| Reference | `reference/cli.mdx`, `reference/configuration.mdx`, `reference/http-api.mdx` |
-| Project | `architecture.mdx`, `roadmap.mdx` |
+The folders under `website/src/content/docs/docs/` are the docs tree. A page's URL follows its
+path (`start-here/install.mdx` is `/docs/start-here/install/`, `using/templates.mdx` is
+`/docs/using/templates/`), and each folder is a sidebar group. The `sidebar` in
+`website/astro.config.mjs` lists the groups, their labels, and extra links; Starlight fills each
+group from its folder, so adding a page to a folder is adding a file. A new folder needs its own
+group there, and a page at the top level, such as `index.mdx`, appears only when listed there by
+name.
 
-The sidebar is listed explicitly in `website/astro.config.mjs`; add a new page there.
+Within a group, pages with `sidebar.order` in their frontmatter come first, lowest number first,
+then the rest alphabetically by file name:
+
+```yaml
+---
+title: Validate the data
+sidebar:
+  order: 2
+---
+```
+
+The sidebar label of a page is its `title`, or `sidebar.label` when set. Moving a page changes its
+URL: update links to it, and propose the matching `README.md` change to the maintainer (see the
+[README policy](../README.md#readme-policy)).
 
 Rules for these pages:
 
@@ -77,6 +90,32 @@ Rules for these pages:
 - Run every command and code sample before publishing it. A template sample must compile with the
   startup sample payload, so it needs a schema when it reads fields.
 - `roadmap.mdx` summarizes [`ROADMAP.md`](../../ROADMAP.md); update it when scope changes.
+
+### Diagrams
+
+A `mermaid` code fence in a docs page renders as a diagram. `astro-mermaid` turns the fence into a
+`<pre class="mermaid">` at build time, and Mermaid draws it in the browser; the library loads only
+on pages that have a diagram.
+
+````md
+```mermaid
+flowchart TB
+  data["JSON data"] --> route["POST /invoice"] --> pdf["PDF"]
+```
+````
+
+- Keep diagrams small. Prefer `flowchart TB` over `LR` when the chart is more than three boxes
+  wide: Mermaid scales a diagram down to the content width, so a wide one has unreadable text on a
+  phone.
+- The text around a diagram must make sense on its own. `llms-full.txt`, and readers without
+  JavaScript, see the diagram source, not the picture.
+- Check a new diagram with `npm run dev` in the light and dark theme and at phone width.
+
+Colors and fonts come from the Starlight tokens in `brand/starlight/typrest.css`.
+`website/src/lib/mermaid.ts` holds the Mermaid configuration: Mermaid cannot compute shades from
+`var()` colors, so the tokens are set in `themeCSS` instead of `themeVariables`, and they follow
+`data-theme` without a separate dark theme. `global.css` replaces the integration's tinted box with
+a plain frame.
 
 ## Brand sync
 
@@ -95,7 +134,7 @@ this way.
 | File | Loaded by | Contents |
 |---|---|---|
 | `website/src/styles/fonts.css` | Every page, first | Fontsource Fraunces (the `opsz` entry, with optical size and weight axes), IBM Plex Sans 400, 400 italic, 500, 600, and IBM Plex Mono 400 |
-| `website/src/styles/global.css` | Every page | Tailwind theme and utilities, `@astrojs/starlight-tailwind`, daisyUI, `brand/daisyui/typrest-themes.css`, and the `dark` variant |
+| `website/src/styles/global.css` | Every page | Tailwind theme and utilities, `@astrojs/starlight-tailwind`, daisyUI, `brand/daisyui/typrest-themes.css`, the `dark` variant, and the Mermaid diagram frame |
 | `website/src/styles/landing.css` | Landing pages | Tailwind Preflight, then `global.css`, then AstroWind's utilities and the `type-dot` utility |
 | `brand/starlight/typrest.css` | Docs pages, last | Every Starlight color, the display font on headings, and the sidebar type-dot |
 
@@ -221,6 +260,7 @@ only `Analytics.astro` and `config.ts`.
 | Cloudflare Workers static assets | `talison.dev` DNS is already on Cloudflare, static requests are free, and Cloudflare recommends Workers over Pages for new projects. GitHub Pages on GitHub Free needs a public repository |
 | Manual deploy with wrangler, CI validates only | The maintainer controls when the site changes, and no Cloudflare credentials live in GitHub |
 | Cloudflare Web Analytics | Free and built into the host |
+| `astro-mermaid` for diagrams, rendered in the browser | Diagrams stay text in the page. `rehype-mermaid` renders at build time but needs Playwright and Chromium in every build, including CI; a hand-drawn SVG is harder to change |
 | Docs written by hand as a user guide | Specifications are requirement lists for contributors; users need task-oriented pages. The cost is a second text to keep in step with behavior |
 | Pre-rendered example PDFs and a Web UI screenshot, no live demo | A static site has no server to render with, and the Web UI needs a running Typrest |
 

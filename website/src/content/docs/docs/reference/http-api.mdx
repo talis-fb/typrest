@@ -2,7 +2,7 @@
 title: HTTP API
 description: The routes Typrest serves, what they return, and every error.
 sidebar:
-  label: HTTP API
+  order: 2
 ---
 
 import { repoFile } from '~/config';
@@ -32,17 +32,19 @@ Details worth knowing:
 - `GET /{template}` also works and renders the template with `{}`, which is handy for a quick
   look in the browser.
 - The data can be any JSON value. Most templates expect an object.
-- When the template has a [schema](/docs/schemas/), the data is checked, and defaults are filled
+- When the template has a [schema](/docs/using/schemas/), the data is checked, and defaults are filled
   in, before the template runs.
 
-## Health check
+## Reserved paths
 
-```http
-GET /_healthz
-```
+Paths that start with `_` belong to Typrest, which is why a template folder cannot start with
+`_`.
 
-**Answer:** `200` with `{"status":"ok"}`. It answers at once, even when the server is busy
-rendering.
+| Path | Purpose |
+|---|---|
+| `/_healthz` | The health check. `GET` answers `200` with `{"status":"ok"}` at once, even when the server is busy rendering |
+| `/_webui/` | The [Web UI](/docs/using/web-ui/), when it is turned on. `/` redirects there |
+| `/_api/...` | Used by the Web UI to list templates and read their schemas. It may change between versions, so do not build on it |
 
 ## Errors
 
@@ -110,18 +112,7 @@ answers never contain template source or paths from the server's disk.
 ```
 
 Wait a moment and send the request again. See
-[Handle a busy server](/docs/integrate/#handle-a-busy-server).
-
-## Reserved paths
-
-Paths that start with `_` belong to Typrest, which is why a template folder cannot start with
-`_`.
-
-| Path | Purpose |
-|---|---|
-| `/_healthz` | The health check |
-| `/_webui/` | The [Web UI](/docs/web-ui/), when it is turned on. `/` redirects there |
-| `/_api/...` | Used by the Web UI to list templates and read their schemas. It may change between versions, so do not build on it |
+[Handle a busy server](/docs/start-here/integrate/#handle-a-busy-server).
 
 ## The exact contract
 
