@@ -16,9 +16,10 @@ themes.
 | Path | Holds |
 |---|---|
 | `website/src/config.ts` | Site URL, repository URL, the release that install commands point at, analytics token, and the `SITE_INDEXABLE` flag |
-| `website/astro.config.mjs` | Astro and Starlight configuration, sidebar, and head tags |
+| `website/astro.config.mjs` | Astro and Starlight configuration and head tags |
 | `website/src/pages/` | Landing pages; `robots.txt` is generated from `SITE_INDEXABLE` |
-| `website/src/content/docs/docs/` | The docs pages, hand-written as `.mdx` |
+| `website/src/content/docs/docs/` | The docs pages, hand-written as `.mdx`; their folders make the sidebar |
+| `website/src/lib/sidebar.ts` | Builds the docs sidebar from those folders and their `_meta.yml` files |
 | `website/src/lib/examples.ts` | Builds the examples gallery from `examples/README.md` |
 | `website/scripts/` | `sync-brand.mjs` and `capture-webui.mjs` |
 | `website/public/examples/` | Rendered example PDFs, committed |
@@ -54,16 +55,27 @@ The docs at `/docs` are a user guide, written by hand for people who use Typrest
 copy of `docs/`: the specifications, architecture documents, and ADRs in this repository stay the
 contract for contributors and are not published.
 
-| Sidebar group | Pages under `website/src/content/docs/docs/` |
-|---|---|
-| Start here | `index.mdx`, `install.mdx`, `quick-start.mdx` |
-| Build templates | `templates.mdx`, `schemas.mdx`, `web-ui.mdx`, `development.mdx`, `ai-agents.mdx` |
-| Integrate | `integrate/index.mdx`, `integrate/clients.mdx` |
-| Run it | `deploy.mdx` |
-| Reference | `reference/cli.mdx`, `reference/configuration.mdx`, `reference/http-api.mdx` |
-| Project | `architecture.mdx`, `roadmap.mdx` |
+The folders under `website/src/content/docs/docs/` are the docs tree. A page's URL follows its
+path (`start-here/install.mdx` is `/docs/start-here/install/`, `templates/index.mdx` is
+`/docs/templates/`), each folder is a sidebar group, and pages at the top level are links above
+the groups. `website/src/lib/sidebar.ts` builds the sidebar from the folders at build time, so
+adding a page is adding a file.
 
-The sidebar is listed explicitly in `website/astro.config.mjs`; add a new page there.
+A folder may hold a `_meta.yml`:
+
+```yaml
+label: Project                 # group label; defaults to the folder name
+collapsed: false               # optional
+pages: [architecture, roadmap] # order of pages and subfolders, without extensions
+links:                         # optional, appended to the group
+  - { label: Examples, link: /examples/ }
+  - { label: License, repoFile: LICENSE }   # a link to a file on GitHub
+```
+
+Pages and folders not listed in `pages` follow the listed ones, alphabetically. A name in `pages`
+that does not exist fails the build. The sidebar label of a page is its `title`, or
+`sidebar.label` when set. Moving a page changes its URL: update links to it, including the
+`README.md` ones.
 
 Rules for these pages:
 

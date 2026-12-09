@@ -10,6 +10,7 @@ import starlightLlmsTxt from 'starlight-llms-txt';
 
 import { REPO_URL, REPO_BRANCH, SITE_URL, SITE_NAME, SITE_DESCRIPTION, SITE_INDEXABLE } from './src/config.ts';
 import { headTags } from './src/lib/head.ts';
+import { docsSidebar } from './src/lib/sidebar.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -40,29 +41,8 @@ export default defineConfig({
       editLink: { baseUrl: `${REPO_URL}/edit/${REPO_BRANCH}/website/` },
       // The landing layout provides the site-wide 404 page.
       disable404Route: true,
-      sidebar: [
-        { label: 'Start here', items: ['docs', 'docs/install', 'docs/quick-start'] },
-        {
-          label: 'Build templates',
-          items: ['docs/templates', 'docs/schemas', 'docs/web-ui', 'docs/development', 'docs/ai-agents'],
-        },
-        { label: 'Integrate', items: ['docs/integrate', 'docs/integrate/clients'] },
-        { label: 'Run it', items: ['docs/deploy'] },
-        {
-          label: 'Reference',
-          items: ['docs/reference/cli', 'docs/reference/configuration', 'docs/reference/http-api'],
-        },
-        {
-          label: 'Project',
-          items: [
-            'docs/architecture',
-            'docs/roadmap',
-            { label: 'Examples', link: '/examples/' },
-            { label: 'Contributing', link: `${REPO_URL}/blob/${REPO_BRANCH}/CONTRIBUTING.md`, attrs: { target: '_blank' } },
-            { label: 'License', link: `${REPO_URL}/blob/${REPO_BRANCH}/LICENSE`, attrs: { target: '_blank' } },
-          ],
-        },
-      ],
+      // Generated from the folders under src/content/docs/docs/; see src/lib/sidebar.ts.
+      sidebar: docsSidebar(),
       plugins: [
         starlightLinksValidator({
           // Pages outside Starlight, rendered by src/pages/.

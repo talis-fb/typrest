@@ -1,0 +1,6 @@
+label: Project
+pages: [architecture, roadmap]
+links:
+  - { label: Examples, link: /examples/ }
+  - { label: Contributing, repoFile: CONTRIBUTING.md }
+  - { label: License, repoFile: LICENSE }

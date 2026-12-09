@@ -32,7 +32,7 @@ Details worth knowing:
 - `GET /{template}` also works and renders the template with `{}`, which is handy for a quick
   look in the browser.
 - The data can be any JSON value. Most templates expect an object.
-- When the template has a [schema](/docs/schemas/), the data is checked, and defaults are filled
+- When the template has a [schema](/docs/templates/schemas/), the data is checked, and defaults are filled
   in, before the template runs.
 
 ## Health check
@@ -120,7 +120,7 @@ Paths that start with `_` belong to Typrest, which is why a template folder cann
 | Path | Purpose |
 |---|---|
 | `/_healthz` | The health check |
-| `/_webui/` | The [Web UI](/docs/web-ui/), when it is turned on. `/` redirects there |
+| `/_webui/` | The [Web UI](/docs/templates/web-ui/), when it is turned on. `/` redirects there |
 | `/_api/...` | Used by the Web UI to list templates and read their schemas. It may change between versions, so do not build on it |
 
 ## The exact contract

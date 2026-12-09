@@ -140,7 +140,7 @@ request:
         default: ""
 ```
 
-[Validate the data](/docs/schemas/) explains the format.
+[Validate the data](/docs/templates/schemas/) explains the format.
 
 ## Try a template as you write it
 
@@ -212,7 +212,7 @@ It has two consequences for how you write templates:
   object, so `data.number` fails and Typrest refuses to start. Only a template that uses no data
   at all can go without.
 - **A template must cope with empty values.** Give fields sensible defaults in the
-  [schema](/docs/schemas/), and guard anything that cannot work on an empty value, for example
+  [schema](/docs/templates/schemas/), and guard anything that cannot work on an empty value, for example
   `#if data.items.len() > 0 [...]` before reading the first item.
 
 <Aside type="tip">
