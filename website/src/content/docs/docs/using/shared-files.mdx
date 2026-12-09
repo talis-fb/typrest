@@ -1,0 +1,205 @@
+---
+title: Share files
+description: Put a theme, helper functions, images, data, and fonts in templates/_shared/ so every template can use them, and know how paths resolve from there.
+sidebar:
+  order: 3
+---
+
+import { Aside, FileTree } from '@astrojs/starlight/components';
+
+Most projects have several templates that should look alike: the same letterhead, colors, fonts,
+and company details. Put those in one folder, `templates/_shared/`, and every template can use
+them. Change a shared file and every document follows.
+
+## How it works
+
+`_shared/` sits directly in the templates folder:
+
+<FileTree>
+
+- templates/
+  - _shared/
+    - theme.typ
+    - logo.svg
+    - company.yml
+  - invoice/
+    - main.typ
+    - schema.yml
+  - letters/
+    - welcome/
+      - main.typ
+
+</FileTree>
+
+When Typrest loads a template, it adds a copy of `_shared/` to the template's own folder. The
+invoice template above sees these files:
+
+```text
+main.typ
+schema.yml
+_shared/theme.typ
+_shared/logo.svg
+_shared/company.yml
+```
+
+A few things follow from this:
+
+- **Every template imports with the same path.** In Typst, a path that starts with `/` starts at
+  the template's folder, so `/_shared/theme.typ` works from `invoice/` and from
+  `letters/welcome/` alike:
+
+  ```typst
+  #import "/_shared/theme.typ": *
+  ```
+
+- **`_shared/` is not a template.** It has no address, and a `main.typ` inside it is never
+  rendered on its own.
+- **Only `templates/_shared/` is shared.** A `_shared/` folder deeper down, such as
+  `letters/_shared/`, is ignored. To share files within a group, keep them in the top-level
+  `_shared/` too.
+- **Templates still cannot see each other.** A template reads its own folder and `_shared/`,
+  nothing else.
+
+## What to put there
+
+| File | Example | How a template uses it |
+|---|---|---|
+| Typst code | `theme.typ` with colors and a page layout | `#import "/_shared/theme.typ": *` |
+| Images | `logo.svg` | `#image("/_shared/logo.svg")` |
+| Data | `company.yml` with the company name and address | `#let company = yaml("/_shared/company.yml")` |
+| Fonts | `fonts/Inter.ttf` | `#set text(font: "Inter")` |
+
+Typst reads `yaml`, `json`, `csv`, `toml`, and `xml` files, so fixed text such as addresses or
+translated labels can live in a data file instead of in code.
+
+## A shared theme
+
+This theme gives every document the same header and title. The company details come from a data
+file, so they are written down once:
+
+```yaml title="templates/_shared/company.yml"
+name: Acme Ltd
+email: billing@acme.example
+```
+
+```typst title="templates/_shared/theme.typ"
+#let company = yaml("company.yml")
+#let accent = rgb("#1d4e89")
+
+#let document(title: none, body) = {
+  set page(
+    paper: "a4",
+    margin: (x: 2cm, top: 3cm, bottom: 2cm),
+    header: grid(
+      columns: (auto, 1fr),
+      align: (left + horizon, right + horizon),
+      image("logo.svg", height: 1cm),
+      text(size: 9pt)[#company.name · #company.email],
+    ),
+  )
+  set text(font: "Libertinus Serif", size: 11pt)
+  text(size: 20pt, weight: "bold", fill: accent, title)
+  v(1em)
+  body
+}
+```
+
+Each template imports what it needs and applies the layout with a show rule:
+
+```typst title="templates/invoice/main.typ"
+#import "/_shared/theme.typ": document, company
+
+#let data = json(bytes(sys.inputs.data))
+
+#show: document.with(title: [Invoice #data.number])
+
+Please pay #company.name within 30 days.
+```
+
+```typst title="templates/letters/welcome/main.typ"
+#import "/_shared/theme.typ": document
+
+#show: document.with(title: [Welcome aboard])
+
+We are glad to have you with us.
+```
+
+The invoice reads `data.number`, so it needs a `schema.yml` that declares it, as shown in
+[Validate the data](/docs/using/schemas/).
+
+## Paths inside shared files
+
+A path in a shared file follows the same two rules as anywhere else in Typst:
+
+- **A relative path starts at the shared file.** In `theme.typ` above, `yaml("company.yml")` and
+  `image("logo.svg")` read files next to it, in `_shared/`.
+- **A path starting with `/` starts at the template's folder**, the one being rendered. Shared
+  code can use this to pick up a file that each template provides for itself:
+
+  ```typst title="templates/_shared/theme.typ"
+  #let signature() = image("/assets/signature.svg", width: 4cm)
+  ```
+
+  Called from the invoice, this reads `invoice/assets/signature.svg`; called from the welcome
+  letter, `letters/welcome/assets/signature.svg`. Each template that calls it needs that file.
+
+The first rule has a catch. A shared function that takes a file name and opens it resolves the
+name from `_shared/`, not from the template that passed it:
+
+```typst
+// templates/_shared/theme.typ
+#let framed(path) = box(stroke: 0.5pt, inset: 4pt, image(path))
+
+// templates/invoice/main.typ
+#framed("assets/stamp.svg")
+```
+
+```text
+error: file not found (searched at _shared/assets/stamp.svg)
+```
+
+There are two fixes. Wrap the name in `path()`, which resolves it from the file that writes it:
+
+```typst
+// templates/invoice/main.typ
+#framed(path("assets/stamp.svg"))
+```
+
+Or pass the image itself. The template opens the file, and the shared function only places it:
+
+```typst
+// templates/_shared/theme.typ
+#let framed(picture) = box(stroke: 0.5pt, inset: 4pt, picture)
+
+// templates/invoice/main.typ
+#framed(image("assets/stamp.svg"))
+```
+
+## Fonts
+
+`.ttf` and `.otf` files anywhere under `_shared/` are available to every template, by their font
+name. Fonts in a template's own folder are available to that template only. See
+[Fonts](/docs/using/templates/#fonts).
+
+## When a shared file changes
+
+Every template is built with its own copy of `_shared/`, so a change there affects all of them:
+
+- `typrest serve --watch` reloads every template when a file in `_shared/` changes. See
+  [Live reload](/docs/using/check-and-render/#live-reload).
+- At startup, and with `typrest check`, every template is compiled with the current shared
+  files. If you change a shared function's parameters, each template that still calls it the old
+  way fails to compile.
+
+Run `typrest check` after editing a shared file to test every template at once.
+
+<Aside type="caution" title="Avoid a _shared folder inside a template">
+  If a template has its own `_shared/` folder, the project's `_shared/` is added on top of it, and
+  a project file replaces a template file with the same path. Give template-only folders another
+  name, such as `parts/`.
+</Aside>
+
+<Aside type="tip">
+  The [examples](/examples/) use `_shared/` in several ways: a letterhead shared by three letters,
+  a theme for an invoice, and labels in several languages.
+</Aside>

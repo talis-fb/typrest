@@ -5,15 +5,16 @@ sidebar:
   order: 2
 ---
 
-import { Aside } from '@astrojs/starlight/components';
-
 A schema says what data a template needs. With one in place, Typrest refuses a request that is
 missing a field or has the wrong kind of value, and tells the caller exactly what to fix.
 
 A schema is a file named `schema.yml` next to `main.typ`. It is optional, but in practice every
 template that reads data should have one: Typrest also uses it to build the sample data it
-[checks the template with at startup](/docs/templates/#templates-are-checked-with-sample-data).
+[checks the template with at startup](/docs/using/templates/#templates-are-checked-with-sample-data).
 A template without a schema accepts any JSON and is checked with an empty object.
+
+This page teaches the format by example. The [`schema.yml` reference](/docs/reference/schema/)
+lists every rule.
 
 ## A first schema
 
@@ -46,7 +47,9 @@ It reads: the request is an object. It must have a `name`, which is text. It may
 | `properties` | The fields of an `object` |
 | `items` | What each element of an `array` looks like |
 
-Fields you do not describe are passed to the template untouched.
+Fields you do not describe are passed to the template untouched. Each setting has rules of its
+own, for example `properties` needs `type: object`; see
+[Field keys](/docs/reference/schema/#field-keys).
 
 ## Nested objects and lists
 
@@ -108,7 +111,8 @@ problem, each with the path of the field:
 }
 ```
 
-`$` is the whole request, so `$.items[0].unit_price` is the `unit_price` of the first item.
+`$` is the whole request, so `$.items[0].unit_price` is the `unit_price` of the first item. See
+[How data is checked](/docs/reference/schema/#how-data-is-checked) for the order of the checks.
 
 ## Defaults keep templates simple
 
@@ -119,17 +123,16 @@ When a field has a default, the template can use it without checking whether it 
 ```
 
 Defaults are also what Typrest uses when it
-[checks a template at startup](/docs/templates/#templates-are-checked-with-sample-data), so
+[checks a template at startup](/docs/using/templates/#templates-are-checked-with-sample-data), so
 realistic defaults make that check more meaningful.
 
-<Aside type="note">
-  `required` checks that a field is present, not that it is filled in: an empty string passes.
-  And a default never replaces a value the caller sent, even `null`.
-</Aside>
+A default fills in only a field that is missing, never one the caller sent as `null`. How
+`required`, defaults, and `null` work together is in
+[Required, missing, and `null`](/docs/reference/schema/#required-missing-and-null).
 
 ## The schema powers the Web UI
 
-The [Web UI](/docs/templates/web-ui/) reads the schema to build a form for the template, with a control for
+The [Web UI](/docs/using/web-ui/) reads the schema to build a form for the template, with a control for
 each field and its default already filled in.
 
 The `schema-showcase` project among the [examples](/examples/) uses every feature on this page,

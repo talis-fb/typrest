@@ -5,11 +5,13 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import tailwindcss from '@tailwindcss/vite';
 import icon from 'astro-icon';
+import mermaid from 'astro-mermaid';
 import starlightLinksValidator from 'starlight-links-validator';
 import starlightLlmsTxt from 'starlight-llms-txt';
 
 import { REPO_URL, REPO_BRANCH, SITE_URL, SITE_NAME, SITE_DESCRIPTION, SITE_INDEXABLE, repoFile } from './src/config.ts';
 import { headTags } from './src/lib/head.ts';
+import { mermaidConfig } from './src/lib/mermaid.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -19,6 +21,9 @@ export default defineConfig({
 
   integrations: [
     icon({ include: { tabler: ['arrow-right', 'brand-github', 'copy', 'device-laptop', 'moon', 'sun'] } }),
+    // Renders ```mermaid fences in the browser. It must come before starlight(), and it follows
+    // the `data-theme` attribute.
+    mermaid({ autoTheme: true, enableLog: false, mermaidConfig }),
     starlight({
       title: SITE_NAME,
       description: SITE_DESCRIPTION,
@@ -45,7 +50,7 @@ export default defineConfig({
       sidebar: [
         'docs',
         { label: 'Start here', items: [{ autogenerate: { directory: 'docs/start-here' } }] },
-        { label: 'Build templates', items: [{ autogenerate: { directory: 'docs/templates' } }] },
+        { label: 'Using Typrest', items: [{ autogenerate: { directory: 'docs/using' } }] },
         { 
           label: 'Reference', 
           items: [

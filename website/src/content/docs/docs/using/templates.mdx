@@ -142,18 +142,12 @@ request:
         default: ""
 ```
 
-[Validate the data](/docs/templates/schemas/) explains the format.
+[Validate the data](/docs/using/schemas/) explains the format.
 
 ## Try a template as you write it
 
-Edit `main.typ`, render it with real data, and open the PDF. No server is involved:
-
-```bash
-typrest render invoice --payload-file invoice.json -o invoice.pdf
-```
-
-Errors point at the line in your template. Run the command again after each change; it replaces
-`invoice.pdf` when the render succeeds. See [`typrest render`](/docs/reference/cli/#typrest-render).
+[Check and render](/docs/using/check-and-render/) shows how to turn a template and your data into
+a PDF without a server, and how to test every template before you deploy.
 
 ## Share a look across templates
 
@@ -164,7 +158,8 @@ functions, a logo. Every template can import from it:
 #import "/_shared/theme.typ": *
 ```
 
-Change the shared file and every document that uses it follows.
+Change the shared file and every document that uses it follows. [Share files](/docs/using/shared-files/)
+explains how it works and how paths resolve from there.
 
 ## Images and other files
 
@@ -205,8 +200,10 @@ to your `.gitignore`.
 ## Templates are checked with sample data
 
 Before it accepts requests, Typrest renders every template once with sample data built from its
-schema: each field's default, or else an empty value such as `""`, `0`, or an empty list. This is
-how a typo in a template is caught at startup instead of in front of a customer.
+schema: each field's default, or else the first value of its `enum`, or else an empty value such
+as `""`, `0`, or an empty list. This is how a typo in a template is caught at startup instead of
+in front of a customer. The exact rules are in
+[Sample data](/docs/reference/schema/#sample-data).
 
 It has two consequences for how you write templates:
 
@@ -214,7 +211,7 @@ It has two consequences for how you write templates:
   object, so `data.number` fails and Typrest refuses to start. Only a template that uses no data
   at all can go without.
 - **A template must cope with empty values.** Give fields sensible defaults in the
-  [schema](/docs/templates/schemas/), and guard anything that cannot work on an empty value, for example
+  [schema](/docs/using/schemas/), and guard anything that cannot work on an empty value, for example
   `#if data.items.len() > 0 [...]` before reading the first item.
 
 <Aside type="tip">

@@ -24,3 +24,14 @@
 
 /* Starlight and the landing theme script both set data-theme on <html>. */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/*
+ * Mermaid diagrams on docs pages (astro-mermaid). A plain frame on the page background instead of
+ * the integration's tinted, rounded box, so edge labels, which src/lib/mermaid.ts paints in the
+ * page color, blend in. Unlayered, and specific enough to beat the integration's runtime styles.
+ */
+:root .sl-markdown-content pre.mermaid[data-processed] {
+  background-color: transparent;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: var(--sl-border-radius);
+}

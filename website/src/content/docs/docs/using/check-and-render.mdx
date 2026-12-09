@@ -1,0 +1,213 @@
+---
+title: Check and render
+description: Render one template to a PDF with typrest render, test every template with typrest check, edit with live reload, and read the errors Typrest reports.
+sidebar:
+  order: 4
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Two commands let you try templates without starting a server:
+
+| Command | What it does |
+|---|---|
+| `typrest render` | Turns one template and your data into a PDF file |
+| `typrest check` | Tests every template with sample data, then passes or fails |
+
+Run both anywhere inside a project.
+
+## Render one template
+
+Give the template's ID and the file to write:
+
+```bash
+typrest render hello-world -o hello.pdf
+```
+
+```text
+INFO rendered `hello-world` to hello.pdf (6 KB, 2 ms)
+```
+
+Open `hello.pdf` to see the result. Without data, the request is `{}`, so the
+[schema's](/docs/using/schemas/) defaults apply: this one says "Hello World".
+
+Pass your data in one of three ways:
+
+```bash
+# On the command line
+typrest render hello-world -o hello.pdf --payload '{"name":"Ada"}'
+
+# From a file
+typrest render invoice --payload-file invoice.json -o invoice.pdf
+
+# From another program, through stdin
+cat order.json | typrest render invoice --payload-file - -o invoice.pdf
+```
+
+Edit `main.typ`, run the command again, and reopen the PDF. The file is replaced only when the
+render succeeds, so a failure leaves your previous PDF in place.
+
+### When the data is wrong
+
+The data is checked against the schema, as in an HTTP request. Each problem names its field:
+
+```text
+$ typrest render hello-world -o hello.pdf --payload '{"name":42}'
+ERROR $.name: expected type string, got number
+ERROR failed to render `hello-world`: schema_validation_failed
+```
+
+### When the template is wrong
+
+A mistake in the template shows the file, the line, and the exact spot:
+
+```text
+$ typrest render hello-world -o hello.pdf
+error: dictionary does not contain key "nme"
+  ┌─ /home/you/demo/templates/hello-world/main.typ:3:15
+  │
+3 │ = Hello #data.nme
+  │               ^^^
+
+ERROR failed to render `hello-world`: compilation_failed
+```
+
+Both failures exit with `1`. [`typrest render`](/docs/reference/cli/#typrest-render) lists every
+option, the exit codes, and how a script can read the kind of failure.
+
+## Check every template
+
+```bash
+typrest check
+```
+
+Typrest loads every template, downloads any packages it needs, and renders each one with
+[sample data](/docs/using/templates/#templates-are-checked-with-sample-data) built from its schema.
+When everything works, it lists the templates and finishes successfully:
+
+```text
+INFO compiling template `hello-world`
+INFO compiled template `hello-world`
+INFO templates ready: 1
+INFO template ready: `hello-world`
+```
+
+When a template fails, it shows the same kind of error as `render`, then exits with `1`:
+
+```text
+INFO compiling template `hello-world`
+ERROR failed to compile template `hello-world`
+error: dictionary does not contain key "nme"
+  ┌─ /home/you/demo/templates/hello-world/main.typ:3:15
+  │
+3 │ = Hello #data.nme
+  │               ^^^
+
+ERROR template compilation failed
+```
+
+### Use it before you ship
+
+Because `typrest check` fails when any template is broken, it is a ready-made test for your
+pipeline. Run it in continuous integration and a broken template never reaches production:
+
+```yaml
+# .github/workflows/templates.yml
+- name: Check templates
+  run: typrest check
+```
+
+`typrest serve` runs the same check when it starts and refuses to start if it fails, so a bad
+deploy stops before it takes any requests.
+
+## Which one to use
+
+Use `render` while you write a template, to see the PDF your data produces. Use `check` before you
+deploy.
+
+`render` loads only the template you name, so a broken template elsewhere does not stop it. It also
+skips the sample-data check, so a successful `render` does not prove that `serve` will start. This
+template works with real data, but not with an empty list:
+
+```typst
+= Order for #data.items.first().name
+```
+
+```text
+$ typrest render order -o order.pdf --payload '{"items":[{"name":"Paper"}]}'
+INFO rendered `order` to order.pdf (6 KB, 2 ms)
+
+$ typrest check
+INFO compiling template `hello-world`
+INFO compiled template `hello-world`
+INFO compiling template `order`
+ERROR failed to compile template `order`
+error: array is empty
+  ┌─ /home/you/demo/templates/order/main.typ:3:14
+  │
+3 │ = Order for #data.items.first().name
+  │              ^^^^^^^^^^^^^^^^^^
+
+ERROR template compilation failed
+```
+
+[Write templates](/docs/using/templates/#templates-are-checked-with-sample-data) shows how to make
+a template cope with empty values.
+
+## Live reload
+
+To see your edits through the server and the [Web UI](/docs/using/web-ui/), add `--watch`:
+
+```bash
+typrest serve --watch
+```
+
+Typrest now watches the templates folder. When you save a file, it reloads the template that
+changed. A change to `_shared/`, or adding and removing template folders, reloads everything.
+
+If an edit breaks a template, Typrest reports the error and keeps serving the last version that
+worked, so one typo does not take your documents down while you fix it.
+
+<Aside type="note">
+  Changes to `typrest.toml` need a restart. Watch mode is meant for writing templates; in
+  production, templates are loaded once at startup.
+</Aside>
+
+## When a request fails
+
+A template can also fail for one particular request, for example when it divides by a quantity
+that happens to be zero. The caller then gets an error that points at the line:
+
+```json
+{
+  "error": "compilation_failed",
+  "message": "unknown variable: amunt",
+  "line": 14,
+  "diagnostics": [
+    {
+      "severity": "error",
+      "message": "unknown variable: amunt",
+      "location": {
+        "path": "main.typ",
+        "range": {
+          "start": { "line": 14, "column": 12 },
+          "end": { "line": 14, "column": 17 }
+        }
+      }
+    }
+  ]
+}
+```
+
+The same error appears in the server's log and in the [Web UI](/docs/using/web-ui/). A
+[schema](/docs/using/schemas/) prevents most of these by refusing unusable data before the template
+runs.
+
+## See more detail
+
+Typrest prints what it is doing to the terminal. Set `RUST_LOG` to see more, such as which
+packages came from the local cache:
+
+```bash
+RUST_LOG=typrest=debug typrest check
+```

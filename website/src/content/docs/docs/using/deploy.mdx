@@ -1,14 +1,23 @@
 ---
-title: Run in production
-description: Run Typrest with Docker or as a program, keep it private, set its limits, and watch it.
+title: Deploy
+description: Deploy Typrest with Docker or as a program, keep it private, set its limits, and watch it.
+sidebar:
+  order: 6
 ---
 
 import { Aside, Code } from '@astrojs/starlight/components';
-import { DOCKER_IMAGE } from '~/config';
+import { DOCKER_IMAGE, TYPREST_VERSION } from '~/config';
 
-Typrest is one program with no database and nothing to migrate. Running it in production comes
-down to four things: ship your templates with it, keep it private, set limits that fit your
-machine, and watch the health check.
+<Aside type="caution" title="Not ready for production yet">
+  Typrest is in early development (version <code>{TYPREST_VERSION}</code>). Its configuration,
+  HTTP API, and behavior may change between releases, and it has not been proven under real
+  production load. Use it for trials, internal tools, and documents you can afford to regenerate.
+  The [roadmap](/docs/project/roadmap/) shows what is left before a stable release.
+</Aside>
+
+Typrest is one program with no database and nothing to migrate. Deploying it comes down to four
+things: ship your templates with it, keep it private, set limits that fit your machine, and watch
+the health check.
 
 ## Keep it private
 
@@ -23,7 +32,7 @@ Run Typrest where only your own applications can reach it:
   internet;
 - behind a proxy or gateway that checks who is calling, if other networks need it.
 
-Also turn the [Web UI](/docs/templates/web-ui/) off on shared servers by setting `web_ui = false`.
+Also turn the [Web UI](/docs/using/web-ui/) off on shared servers by setting `web_ui = false`.
 
 ## Run with Docker
 
@@ -109,9 +118,9 @@ Restart=on-failure
 WantedBy=multi-user.target
 ```
 
-## Deploy new templates
+## Update templates
 
-In production, templates are loaded once, when Typrest starts. To release a change:
+Without `--watch`, templates are loaded once, when Typrest starts. To release a change:
 
 1. Run `typrest check` in your pipeline. It fails when any template is broken.
 2. Replace the templates, or the image.

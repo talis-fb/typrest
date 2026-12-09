@@ -18,24 +18,41 @@ do that: a web backend, a scheduled job, a serverless function, a workflow tool.
   href="/docs/start-here/integrate/#client-examples"
 />
 
-## The request
+## How a request works
 
-- The **path** is the template's folder inside your templates folder: `templates/invoice/` is
-  `/invoice`, and `templates/letters/welcome/` is `/letters/welcome`.
-- The **body** is the JSON data for one document.
-- The **`Content-Type`** header must be `application/json`.
+Every template is called the same way:
 
-When everything is right, the status is `200`, the `Content-Type` is `application/pdf`, and the
-body is the PDF file. 
+- **The address** is the server's base URL plus the template's folder path: `templates/invoice/`
+  is `http://<your-typrest-server>/invoice`, and `templates/letters/welcome/` is
+  `http://<your-typrest-server>/letters/welcome`. Keep the base URL in your application's
+  configuration, for example in a `TYPREST_URL` variable.
+- **The body** is the JSON data for one document, sent with `POST` and the header
+  `Content-Type: application/json`.
+- **The answer** is the PDF, with status `200` and `Content-Type: application/pdf`, or a JSON
+  error that says what to fix.
 
-The full list of routes and answers is in the [HTTP API reference](/docs/reference/http-api/).
+When a template has a `schema.yml`, Typrest checks the data against it before it renders anything.
+Data that does not match comes back as a `422` error that names each wrong field, never as a
+broken PDF.
 
-### When something is wrong
+```mermaid
+sequenceDiagram
+  participant App as Your application
+  participant T as Typrest
+  App->>T: POST /invoice (JSON data)
+  T->>T: Check the data against schema.yml
+  alt the data is valid
+    T->>T: Render main.typ
+    T-->>App: 200, application/pdf, the PDF
+  else the data is invalid
+    T-->>App: 422, JSON error naming each field
+  end
+```
 
-...
-
-
-
+Every error has the same shape: an `error` code and a `message`. The other answers, such as `400`
+for a body that is not JSON or `404` for an unknown template, are in the
+[error table](/docs/reference/http-api/#errors). A `503` means the server is busy; see
+[Handle a busy server](#handle-a-busy-server).
 
 ## Client examples
 
@@ -282,8 +299,20 @@ Any language with an HTTP client works the same way:
 - **Several services** in different languages share one Typrest and one set of templates, so every
   document carries the same brand.
 
+These setups combine well. One Typrest on your private network can serve all of its callers, each
+one posting to the address of the template it needs:
 
-### Handle a busy server
+```mermaid
+flowchart LR
+  web["Web application"] -- "POST /invoice" --> T
+  job["Nightly job"] -- "POST /reports/monthly" --> T
+  svc["Another service"] -- "POST /letters/welcome" --> T
+  subgraph private["Private network"]
+    T["Typrest"]
+  end
+```
+
+## Handle a busy server
 
 Typrest renders a limited number of documents at once and lets a few more wait in line. When the
 line is full, it answers `503` straight away with a `Retry-After: 1` header instead of making
@@ -311,13 +340,13 @@ async function renderPdf(url, data, attempts = 3) {
 
 You set the limits in [`typrest.toml`](/docs/reference/configuration/#server-limits).
 
-### Good habits
+## Good habits
 
 - **Set a timeout.** Most documents render in a fraction of a second; a timeout of 10 to 30
   seconds protects you from surprises.
 - **Keep Typrest close.** Run it on the same machine or private network as the applications that
   call it. It has no login, so it should not be reachable from the internet. See
-  [Run in production](/docs/deploy/).
+  [Deploy](/docs/using/deploy/).
 - **Send only what the document needs.** Build a small JSON object for the document instead of
   passing along whole database records.
 - **Format in the template.** Send raw numbers and dates, and let the template decide how they

@@ -65,6 +65,9 @@ Also guard division by a number that may be `0`. A template without a schema is 
 
 - `templates/_shared/` is added to every template: `#import "/_shared/theme.typ": *`. A shared
   file wins over a template file with the same path.
+- In a shared file, a relative path resolves from `_shared/` and a `/` path from the template
+  being rendered. A shared function that opens a path string it was given looks in `_shared/`:
+  pass `path("assets/x.svg")` or `image("assets/x.svg")` instead of the bare string.
 - A template reads files in its own folder with paths relative to `main.typ`:
   `#image("assets/logo.svg", width: 3cm)`. Longer templates can be split into several `.typ`
   files.
