@@ -39,5 +39,11 @@ export const RELEASE_ARCHIVE = `typrest-v${TYPREST_VERSION}-x86_64-linux.tar.gz`
 /** Download URL of a release asset. */
 export const releaseAsset = (file: string): string => `${REPO_URL}/releases/download/v${TYPREST_VERSION}/${file}`;
 
+/** The one-line installer, served from `website/public/install.sh`. */
+export const INSTALL_SCRIPT_URL = `${SITE_URL}/install.sh`;
+
+/** The one-line install command for Linux and WSL. */
+export const INSTALL_COMMAND = `curl -fsSL ${INSTALL_SCRIPT_URL} | sh`;
+
 /** Link to a file in the repository on GitHub. */
 export const repoFile = (path: string): string => `${REPO_URL}/blob/${REPO_BRANCH}/${path}`;

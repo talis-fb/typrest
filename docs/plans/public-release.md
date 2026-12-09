@@ -11,8 +11,9 @@ policy, third-party notices) landed in `1ff3ee6`. The remaining prerequisite is 
 work into `main`.
 
 The first release is deliberately small: **Linux x86_64 only**, as a static binary and as a Docker
-image. There is no install script: users download a tarball, check it, and put the binary in their
-`PATH` with a few commands they can read.
+image. Users install the binary with a one-line script (see the
+[install script plan](install-script.md)), or download a tarball, check it, and put the binary in
+their `PATH` with a few commands they can read.
 The repository stays private until the release is built, verified, and the website is ready. Going
 public, tagging v0.1.0, and deploying the website happen together in one launch step.
 
@@ -34,7 +35,7 @@ clean stop. The website exists in `website/` and is deployed by hand with `wrang
 | Manual download, the binary path | Static tarball and SHA-256 from GitHub Releases, installed with the commands below | v0.1.0 |
 | Cargo from git | `cargo install --locked --git https://github.com/talis-fb/typrest typrest` | Once the repository is public |
 | macOS and aarch64 binaries, arm64 image | Same channels as above | After v0.1.0 |
-| Install script | One-line `curl \| sh` installer | Not planned |
+| Install script | One-line `curl \| sh` installer | Planned for v0.1.0; see the [install script plan](install-script.md) |
 | Homebrew tap | `brew install talis-fb/tap/typrest` | After v0.1.0 |
 | crates.io | `cargo install typrest` | Later |
 

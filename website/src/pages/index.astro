@@ -12,7 +12,7 @@ import Headline from '~/components/ui/Headline.astro';
 import WidgetWrapper from '~/components/ui/WidgetWrapper.astro';
 import ExampleCard from '~/components/ExampleCard.astro';
 import { examples } from '~/lib/examples';
-import { RELEASE_ARCHIVE, releaseAsset } from '~/config';
+import { INSTALL_COMMAND } from '~/config';
 import webuiScreenshot from '~/assets/webui.png';
 
 const HIGHLIGHTED_EXAMPLES = ['invoice', 'certificate', 'report'];
@@ -67,13 +67,14 @@ const highlighted = HIGHLIGHTED_EXAMPLES.flatMap((name) => examples.filter((exam
     id="quick-start"
     tagline="Quick start"
     title="Your first PDF in three steps"
-    subtitle='These commands are for Linux. For Docker, Cargo, and other systems, see <a href="/docs/start-here/install/">Install</a>.'
+    subtitle='These commands are for Linux and WSL. For Docker, Cargo, and other systems, see <a href="/docs/start-here/install/">Install</a>.'
     steps={[
       {
         title: 'Install Typrest',
-        description: 'Download the release and put the <code>typrest</code> program on your path.',
+        description:
+          'The script downloads the release, checks it, and puts the <code>typrest</code> program in <code>~/.local/bin</code>.',
         label: 'shell',
-        code: `curl -fLO ${releaseAsset(RELEASE_ARCHIVE)}\ntar -xzf ${RELEASE_ARCHIVE}\ninstall -Dm 755 typrest ~/.local/bin/typrest`,
+        code: INSTALL_COMMAND,
       },
       {
         title: 'Create a project and start the server',

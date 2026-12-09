@@ -9,6 +9,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- One-line install for Linux and WSL: `curl -fsSL https://typrest.talison.dev/install.sh | sh`.
+  It checks the SHA-256, installs into `~/.local/bin`, and accepts `TYPREST_VERSION` and
+  `TYPREST_INSTALL_DIR`. Releases also carry `typrest-x86_64-linux.tar.gz`, an unversioned copy of
+  the archive that the script downloads.
 - `typrest init --agents` writes `AGENTS.md`, `CLAUDE.md`, and a `typrest` Agent Skill for Claude
   Code, Codex, and OpenCode. The skill can also be installed with `npx skills add talis-fb/typrest`.
 - `typrest --version` prints the package version.

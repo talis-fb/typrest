@@ -24,6 +24,7 @@ record a lasting architectural choice in an [ADR](../adr/README.md), after human
 ## Active plans
 
 - [AI agent context](ai-agent-context.md)
+- [One-line install script](install-script.md)
 - [Public release](public-release.md)
 
 Other planned work is tracked in GitHub issues.

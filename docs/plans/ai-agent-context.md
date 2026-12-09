@@ -113,16 +113,17 @@ agent with one command:
 - In a project, the Claude Code copy lands in `.claude/skills/typrest/`; Codex and OpenCode share
   `.agents/skills/typrest/`. With `-g` they do not share: Codex uses `~/.agents/skills/` and
   OpenCode `~/.config/opencode/skills/`.
-- By default the CLI symlinks each agent folder to one canonical copy. For a project install that
-  is committed, the guide page recommends `--copy`, for the same reasons `init` writes copies.
+- By default the CLI symlinks each agent folder to one canonical copy. The guide page keeps the
+  short command, without `-a` or `--copy`; `init --agents` is the channel that writes copies.
 - The CLI searches standard folders such as `skills/` and `.agents/skills/`. The skill lives in
   `crates/typrest/agents/skills/`, so a root `skills.sh.json` adds that folder to its `paths`.
 
 The weakness is drift: the skill follows the repository, while the user may run an older binary.
 The skill describes released behavior, not unreleased work on `main`. Before v0.1.0, that means what
 v0.1.0 will contain, `render` included. Once releases exist, the guide page recommends
-`npx skills add talis-fb/typrest@v<version> --skill typrest`, pinned to the installed binary's
-version. The `--skill` flag is needed because `@` after the repository can also name a skill.
+`npx skills add talis-fb/typrest@v<version>`, pinned to the installed binary's version. `@` after
+the repository can also name a skill, so before v0.1.0 check that the CLI reads `@v<version>` as a
+tag; if it does not, the page adds `--skill typrest` back.
 The skill also states the Typrest version it describes and tells the agent to run
 `typrest --version`, and `typrest <command> --help` when unsure.
 

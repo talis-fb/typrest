@@ -121,6 +121,15 @@ See the [plan](docs/plans/ai-agent-context.md).
 - [ ] Repository homepage URL and social preview (`brand/social/social-card.png`)
 - [x] Web UI on the brand themes and fonts, then a new Web UI screenshot for the site
 
+### Install Script
+
+- [x] `website/public/install.sh`, checked by ShellCheck in CI and by `scripts/check-install-script.sh`
+- [x] Unversioned `typrest-x86_64-linux.tar.gz` release asset for `releases/latest/download/`
+- [x] Install page and landing page lead with the one-line command
+- [ ] Release `v0.1.0` and confirm the anonymous one-line install
+
+See the [plan](docs/plans/install-script.md).
+
 ### Render Execution Follow-ups
 
 - [ ] Trim the process-global `comemo` memoization cache (owner and policy undecided)

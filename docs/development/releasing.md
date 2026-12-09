@@ -16,7 +16,7 @@ A `v*` tag triggers two workflows:
 
 | Workflow | Produces |
 |---|---|
-| [`release.yml`](../../.github/workflows/release.yml) | A GitHub release with `typrest-<tag>-x86_64-linux.tar.gz` (static `x86_64-unknown-linux-musl` binary, `LICENSE`, third-party notices) and its `.sha256` |
+| [`release.yml`](../../.github/workflows/release.yml) | A GitHub release with `typrest-<tag>-x86_64-linux.tar.gz` (static `x86_64-unknown-linux-musl` binary, `LICENSE`, third-party notices) and its `.sha256`, plus the same archive as `typrest-x86_64-linux.tar.gz` with its own `.sha256` |
 | [`docker.yml`](../../.github/workflows/docker.yml) | The `linux/amd64` image at `ghcr.io/talis-fb/typrest`, checked with `scripts/check-container.sh` before the push, with a build provenance attestation |
 
 Stable tags push `:<version>`, `:<major>.<minor>`, and `:latest`. A tag with a hyphen (`v0.1.0-rc.1`) is
@@ -24,6 +24,11 @@ marked as a prerelease and pushes only its exact version. A stable tag must poin
 `main`; both workflows fail otherwise. The package version in `Cargo.toml` stays at the
 base version (`0.1.0`) for its release candidates, and the workflow checks `typrest --version`
 against the tag.
+
+The unversioned `typrest-x86_64-linux.tar.gz` and its `.sha256` are a contract: the
+[install script](../../website/public/install.sh) downloads them from
+`releases/latest/download/` when no `TYPREST_VERSION` is set. Do not rename or drop them. GitHub's
+`latest` skips prereleases, so the command without `TYPREST_VERSION` installs only stable releases.
 
 ## Cutting a release
 
@@ -42,10 +47,17 @@ against the tag.
    - Render with `curl` and confirm a valid PDF; confirm `serve` binds to `127.0.0.1` by default.
    - Run the GHCR image and confirm `docker stop` exits with status 0.
    - Verify the SHA-256 and the `/_webui` page in the released binary.
+   - Run `scripts/check-install-script.sh <version>` (for example `0.1.0-rc.2`). It runs
+     `website/public/install.sh` from the working tree in clean Debian and Alpine containers, as
+     root and as a normal user, and checks that a tampered archive is refused. It downloads from
+     GitHub, so the release assets must be readable without a login.
 4. Fix findings and repeat with the next `-rc.N`. When a candidate passes, delete its release, tag,
    and GHCR image.
 5. Tag the final version from `main`, confirm the release assets and the GHCR package are public,
-   and run the install commands anonymously, with no `gh` or `docker` login.
+   and run the install commands anonymously, with no `gh` or `docker` login. On a clean machine
+   or container, also run the one-line install without `TYPREST_VERSION`, once the website serves
+   the script: `curl -fsSL https://typrest.talison.dev/install.sh | sh` must install the new
+   version.
 
 ## First public launch
 
