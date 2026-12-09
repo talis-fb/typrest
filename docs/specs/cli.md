@@ -106,11 +106,15 @@ typrest init [path] [--agents]
 - **REQ-CLI-025:** With `--agents`, the command MUST also write these four items in the target:
   `AGENTS.md`, with the Docker image tag of the binary's major.minor version; `CLAUDE.md`,
   containing only `@AGENTS.md`; and two byte-identical copies of the `typrest` agent skill,
-  `.agents/skills/typrest/` and `.claude/skills/typrest/`. Without the flag, none of them MUST be
-  written.
+  `.agents/skills/typrest/` and `.claude/skills/typrest/`. Without the flag, the command MUST NOT
+  write any of them.
 - **REQ-CLI-026:** Each of the four items that already exists MUST be kept unchanged, without
   failing the command, and reported by an `INFO` `project.init.agent_file.skipped` event whose
   message says what to do by hand. Any other I/O error MUST fail the command.
+- **REQ-CLI-027:** The command MUST find which of the four items exist before it writes anything,
+  so an error found then leaves the target unchanged. When writing an item fails after the project
+  was created, the error MUST say that the project was created, and a partly written skill folder
+  MUST be removed.
 
 ### `typrest check`
 

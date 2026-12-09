@@ -1,19 +1,14 @@
 mod agents;
 
 use crate::config::CONFIG_FILE;
+use agents::AgentContext;
 use std::fs;
 use std::path::{Path, PathBuf};
 use tracing::error;
 
 pub(crate) async fn run_init(path: Option<PathBuf>, with_agents: bool) -> bool {
     let current_dir = std::env::current_dir().unwrap_or_default();
-    let result = init_project(&current_dir, path.as_deref()).and_then(|project_root| {
-        if with_agents {
-            agents::write_agent_context(&project_root)?;
-        }
-        Ok(())
-    });
-    match result {
+    match init_project(&current_dir, path.as_deref(), with_agents) {
         Ok(()) => true,
         Err(error) => {
             error!(
@@ -29,8 +24,12 @@ pub(crate) async fn run_init(path: Option<PathBuf>, with_agents: bool) -> bool {
 const DEFAULT_TEMPLATES_ROOT: &str = "templates";
 const HELLO_WORLD_TEMPLATE: &str = "hello-world";
 
-/// Creates the project and returns its root.
-pub fn init_project(project_root: &Path, target_root: Option<&Path>) -> std::io::Result<PathBuf> {
+/// Creates the project and, `with_agents`, the files for AI coding agents.
+pub fn init_project(
+    project_root: &Path,
+    target_root: Option<&Path>,
+    with_agents: bool,
+) -> std::io::Result<()> {
     let project_root = resolve_target_root(project_root, target_root)?;
 
     if project_root.exists() && !project_root.is_dir() {
@@ -62,6 +61,12 @@ pub fn init_project(project_root: &Path, target_root: Option<&Path>) -> std::io:
         ));
     }
 
+    // Before anything is written: `init` cannot run again once `typrest.toml` exists, so an
+    // error found here must leave the target unchanged.
+    let agent_context = with_agents
+        .then(|| AgentContext::inspect(&project_root))
+        .transpose()?;
+
     fs::create_dir_all(&templates_root)?;
 
     let hello_world = templates_root.join(HELLO_WORLD_TEMPLATE);
@@ -70,7 +75,16 @@ pub fn init_project(project_root: &Path, target_root: Option<&Path>) -> std::io:
     fs::write(hello_world.join("main.typ"), MAIN_TYP)?;
     fs::write(hello_world.join("schema.yml"), SCHEMA_YAML)?;
 
-    Ok(project_root)
+    if let Some(agent_context) = agent_context {
+        agent_context.write(&project_root).map_err(|error| {
+            std::io::Error::new(
+                error.kind(),
+                format!("the project was created, but not all agent files were: {error}"),
+            )
+        })?;
+    }
+
+    Ok(())
 }
 
 fn resolve_target_root(
@@ -114,7 +128,7 @@ mod tests {
     fn init_creates_project_files() {
         let root = tempfile::tempdir().unwrap();
 
-        init_project(root.path(), None).unwrap();
+        init_project(root.path(), None, false).unwrap();
 
         let config = std::fs::read_to_string(root.path().join("typrest.toml")).unwrap();
         let template_dir = root.path().join("templates").join("hello-world");
@@ -137,7 +151,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let target = root.path().join("invoice");
 
-        init_project(root.path(), Some(Path::new("invoice"))).unwrap();
+        init_project(root.path(), Some(Path::new("invoice")), false).unwrap();
 
         let config = std::fs::read_to_string(target.join("typrest.toml")).unwrap();
         let template_dir = target.join("templates").join("hello-world");
@@ -160,7 +174,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let target = root.path().join("absolute-project");
 
-        init_project(root.path(), Some(target.as_path())).unwrap();
+        init_project(root.path(), Some(target.as_path()), false).unwrap();
 
         let config = std::fs::read_to_string(target.join("typrest.toml")).unwrap();
         let template_dir = target.join("templates").join("hello-world");
@@ -184,7 +198,7 @@ mod tests {
         let target = root.path().join("invoice");
         std::fs::create_dir(&target).unwrap();
 
-        init_project(root.path(), Some(Path::new("invoice"))).unwrap();
+        init_project(root.path(), Some(Path::new("invoice")), false).unwrap();
 
         assert!(target.join("typrest.toml").exists());
         assert!(target.join("templates").join("hello-world").exists());
@@ -196,7 +210,7 @@ mod tests {
         let target = root.path().join("invoice");
         std::fs::write(&target, "").unwrap();
 
-        let error = init_project(root.path(), Some(Path::new("invoice"))).unwrap_err();
+        let error = init_project(root.path(), Some(Path::new("invoice")), false).unwrap_err();
 
         assert_eq!(error.kind(), std::io::ErrorKind::AlreadyExists);
     }
@@ -206,7 +220,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         std::fs::write(root.path().join("typrest.toml"), "").unwrap();
 
-        let error = init_project(root.path(), None).unwrap_err();
+        let error = init_project(root.path(), None, false).unwrap_err();
 
         assert_eq!(error.kind(), std::io::ErrorKind::AlreadyExists);
     }
@@ -218,7 +232,7 @@ mod tests {
         std::fs::create_dir(&target).unwrap();
         std::fs::write(target.join("typrest.toml"), "").unwrap();
 
-        let error = init_project(root.path(), Some(Path::new("invoice"))).unwrap_err();
+        let error = init_project(root.path(), Some(Path::new("invoice")), false).unwrap_err();
 
         assert_eq!(error.kind(), std::io::ErrorKind::AlreadyExists);
     }
@@ -228,7 +242,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         std::fs::create_dir(root.path().join("templates")).unwrap();
 
-        let error = init_project(root.path(), None).unwrap_err();
+        let error = init_project(root.path(), None, false).unwrap_err();
 
         assert_eq!(error.kind(), std::io::ErrorKind::AlreadyExists);
     }
@@ -240,7 +254,7 @@ mod tests {
         std::fs::create_dir(&target).unwrap();
         std::fs::create_dir(target.join("templates")).unwrap();
 
-        let error = init_project(root.path(), Some(Path::new("invoice"))).unwrap_err();
+        let error = init_project(root.path(), Some(Path::new("invoice")), false).unwrap_err();
 
         assert_eq!(error.kind(), std::io::ErrorKind::AlreadyExists);
     }

@@ -57,7 +57,8 @@ Neither `check` nor `render` needs a running server.
    Read [references/schema.md](references/schema.md) before writing one.
 3. **A template that reads fields needs a schema.** At startup Typrest renders every template with
    sample data built from the schema: the default, else the first enum value, else `""`, `0`,
-   `false`, `()`. The template must compile with empty strings, zeros, and empty arrays.
+   `false`, `null`, with declared object properties filled in and every array empty. The template
+   must compile with empty strings, zeros, and empty arrays.
 4. **Give optional properties a `default`.** Without one, a request that omits the property has no
    such key, and `data.note` fails. `check` does not catch this, because its sample data includes
    every declared property.

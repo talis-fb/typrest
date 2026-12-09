@@ -129,13 +129,54 @@ fn init_with_agents_writes_into_the_target_directory() {
 }
 
 #[test]
-fn init_with_agents_fails_when_an_item_cannot_be_written() {
+fn init_with_agents_creates_nothing_when_an_item_cannot_be_inspected() {
     let root = tempdir().unwrap();
     fs::write(root.path().join(".claude"), "").unwrap();
 
     let output = typrest(root.path(), &["init", "--agents"]);
 
     assert!(!output.status.success());
+    for name in [
+        "typrest.toml",
+        "templates",
+        "AGENTS.md",
+        "CLAUDE.md",
+        ".agents",
+    ] {
+        assert!(!root.path().join(name).exists(), "{name}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn init_with_agents_reports_a_created_project_when_a_later_write_fails() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let root = tempdir().unwrap();
+    let skills = root.path().join(".claude/skills");
+    fs::create_dir_all(&skills).unwrap();
+    fs::set_permissions(&skills, fs::Permissions::from_mode(0o555)).unwrap();
+    if fs::create_dir(skills.join("probe")).is_ok() {
+        // Running as root: permissions cannot make the write fail.
+        return;
+    }
+
+    let output = typrest(root.path(), &["init", "--agents", "--color", "never"]);
+    fs::set_permissions(&skills, fs::Permissions::from_mode(0o755)).unwrap();
+
+    assert!(!output.status.success());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        stdout.contains("the project was created, but not all agent files were"),
+        "{stdout}"
+    );
+    assert!(root.path().join("typrest.toml").is_file());
+    assert!(root.path().join("AGENTS.md").is_file());
+    assert_eq!(
+        files(&root.path().join(SKILL_DIRS[0])),
+        files(&skill_source())
+    );
+    assert!(!root.path().join(SKILL_DIRS[1]).exists());
 }
 
 /// Keeps the skill's example project in step with the product.

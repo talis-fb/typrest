@@ -1,6 +1,7 @@
 # Plan: AI Agent Context for Typrest Users
 
-- **Status:** Draft
+- **Status:** In progress. Steps 1 to 3 are implemented; their remaining checks are in
+  [`ROADMAP.md`](../../ROADMAP.md). Step 4 waits for `SITE_INDEXABLE`.
 - **Owner:** Talison Fabio
 
 ## Objective
@@ -202,8 +203,11 @@ Ship in this order. Each step can ship on its own:
    and `.claude/skills/typrest/` into the new project. It skips each one on its own, with an `INFO`
    event, when it already exists; a skip never fails `init`. The event says what to add by hand,
    for example `@AGENTS.md` in an existing `CLAUDE.md`, because otherwise Claude Code never sees
-   the new `AGENTS.md`. Any other I/O error fails `init` as it does today. Without the flag, `init`
-   is unchanged.
+   the new `AGENTS.md`. Any other I/O error fails `init`. `init` cannot run again once
+   `typrest.toml` exists, so it inspects the four items before writing anything: an error found
+   then leaves the target unchanged. A write that fails after the project exists says so, and a
+   partly written skill folder is removed, since a later install would keep it. Without the flag,
+   `init` is unchanged.
 4. **`llms.txt` and `llms-full.txt`.** Generated from the rendered user guide during the website
    build, once `SITE_INDEXABLE` is `true`.
 
@@ -227,8 +231,8 @@ The agent context must not drift from the product:
 ## Steps
 
 1. Write `crates/typrest/agents/` with `AGENTS.md.tmpl`, `SKILL.md`, the references, and the
-   example project with its CI `check`. Check with a fixed set of three prompts stored next to the
-   skill, one aimed at each of these [examples](../../examples/README.md): `minimal`, `invoice`,
+   example project with its CI `check`. Check with a fixed set of three prompts stored in
+   [`scripts/agent-evals/`](../../scripts/agent-evals/README.md) and run by hand, one aimed at each of these [examples](../../examples/README.md): `minimal`, `invoice`,
    and `packages`. Each prompt describes the document and includes the example's payload, so the
    agent's schema must accept it. For each prompt, an agent with only the skill works in a fresh
    directory. A run passes, without manual fixes, when:
@@ -253,7 +257,8 @@ The agent context must not drift from the product:
    - the written `AGENTS.md` contains the binary's image tag and no unfilled placeholder.
 
    Update the CLI specification: the command summary, plus new requirements `REQ-CLI-025` (the flag
-   writes all four items) and `REQ-CLI-026` (skip each if it exists, never fail). `REQ-CLI-001`,
+   writes all four items), `REQ-CLI-026` (skip each if it exists, never fail), and `REQ-CLI-027`
+   (inspect before writing, and report a failure after the project exists). `REQ-CLI-001`,
    `REQ-CLI-021`, and `REQ-CLI-024` do not change. Check that Claude Code, Codex, and OpenCode each
    load the instructions and the skill in a project created by `init`, and record which files each
    agent reads on the guide page.
@@ -263,8 +268,8 @@ The agent context must not drift from the product:
 
 ## Open questions
 
-- Where the step 1 prompt set lives, whether it runs as a repeatable eval or by hand, and which of
-  the three agents run it.
+- Which of the three agents run the step 1 prompts, and whether they later become a repeatable
+  eval in CI. For now they live in `scripts/agent-evals/` and run by hand.
 - How a project created with `init --agents` gets updated agent files after a binary upgrade:
   `npx skills update`, a later `typrest` command, or documented manual steps.
 
