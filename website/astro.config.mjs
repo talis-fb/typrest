@@ -8,9 +8,8 @@ import icon from 'astro-icon';
 import starlightLinksValidator from 'starlight-links-validator';
 import starlightLlmsTxt from 'starlight-llms-txt';
 
-import { REPO_URL, REPO_BRANCH, SITE_URL, SITE_NAME, SITE_DESCRIPTION, SITE_INDEXABLE } from './src/config.ts';
+import { REPO_URL, REPO_BRANCH, SITE_URL, SITE_NAME, SITE_DESCRIPTION, SITE_INDEXABLE, repoFile } from './src/config.ts';
 import { headTags } from './src/lib/head.ts';
-import { docsSidebar } from './src/lib/sidebar.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -41,8 +40,25 @@ export default defineConfig({
       editLink: { baseUrl: `${REPO_URL}/edit/${REPO_BRANCH}/website/` },
       // The landing layout provides the site-wide 404 page.
       disable404Route: true,
-      // Generated from the folders under src/content/docs/docs/; see src/lib/sidebar.ts.
-      sidebar: docsSidebar(),
+      // One group per folder under src/content/docs/docs/. Pages are ordered by their
+      // `sidebar.order` frontmatter, then alphabetically.
+      sidebar: [
+        'docs',
+        { label: 'Start here', items: [{ autogenerate: { directory: 'docs/start-here' } }] },
+        { label: 'Build templates', items: [{ autogenerate: { directory: 'docs/templates' } }] },
+        { label: 'Integrate', items: [{ autogenerate: { directory: 'docs/integrate' } }] },
+        { label: 'Run it', items: [{ autogenerate: { directory: 'docs/deploy' } }] },
+        { label: 'Reference', items: [{ autogenerate: { directory: 'docs/reference' } }] },
+        {
+          label: 'Project',
+          items: [
+            { autogenerate: { directory: 'docs/project' } },
+            { label: 'Examples', link: '/examples/' },
+            { label: 'Contributing', link: repoFile('CONTRIBUTING.md'), attrs: { target: '_blank' } },
+            { label: 'License', link: repoFile('LICENSE'), attrs: { target: '_blank' } },
+          ],
+        },
+      ],
       plugins: [
         starlightLinksValidator({
           // Pages outside Starlight, rendered by src/pages/.

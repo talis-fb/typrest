@@ -16,10 +16,9 @@ themes.
 | Path | Holds |
 |---|---|
 | `website/src/config.ts` | Site URL, repository URL, the release that install commands point at, analytics token, and the `SITE_INDEXABLE` flag |
-| `website/astro.config.mjs` | Astro and Starlight configuration and head tags |
+| `website/astro.config.mjs` | Astro and Starlight configuration, head tags, and the docs sidebar |
 | `website/src/pages/` | Landing pages; `robots.txt` is generated from `SITE_INDEXABLE` |
 | `website/src/content/docs/docs/` | The docs pages, hand-written as `.mdx`; their folders make the sidebar |
-| `website/src/lib/sidebar.ts` | Builds the docs sidebar from those folders and their `_meta.yml` files |
 | `website/src/lib/examples.ts` | Builds the examples gallery from `examples/README.md` |
 | `website/scripts/` | `sync-brand.mjs` and `capture-webui.mjs` |
 | `website/public/examples/` | Rendered example PDFs, committed |
@@ -58,24 +57,23 @@ contract for contributors and are not published.
 The folders under `website/src/content/docs/docs/` are the docs tree. A page's URL follows its
 path (`start-here/install.mdx` is `/docs/start-here/install/`, `templates/index.mdx` is
 `/docs/templates/`), each folder is a sidebar group, and pages at the top level are links above
-the groups. `website/src/lib/sidebar.ts` builds the sidebar from the folders at build time, so
-adding a page is adding a file.
+the groups. The `sidebar` in `website/astro.config.mjs` lists the groups, their labels, and extra
+links; Starlight fills each group from its folder, so adding a page is adding a file, and adding
+a folder is adding a group there.
 
-A folder may hold a `_meta.yml`:
+Within a group, pages with `sidebar.order` in their frontmatter come first, lowest number first,
+then the rest alphabetically by file name:
 
 ```yaml
-label: Project                 # group label; defaults to the folder name
-collapsed: false               # optional
-pages: [architecture, roadmap] # order of pages and subfolders, without extensions
-links:                         # optional, appended to the group
-  - { label: Examples, link: /examples/ }
-  - { label: License, repoFile: LICENSE }   # a link to a file on GitHub
+---
+title: Validate the data
+sidebar:
+  order: 2
+---
 ```
 
-Pages and folders not listed in `pages` follow the listed ones, alphabetically. A name in `pages`
-that does not exist fails the build. The sidebar label of a page is its `title`, or
-`sidebar.label` when set. Moving a page changes its URL: update links to it, including the
-`README.md` ones.
+The sidebar label of a page is its `title`, or `sidebar.label` when set. Moving a page changes its
+URL: update links to it, including the `README.md` ones.
 
 Rules for these pages:
 
