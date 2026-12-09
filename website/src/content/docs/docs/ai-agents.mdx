@@ -1,0 +1,91 @@
+---
+title: Use with AI agents
+description: Give Claude Code, Codex, or OpenCode what they need to write correct Typrest templates, schemas, and client code.
+---
+
+import { Aside, Code } from '@astrojs/starlight/components';
+import { SITE_INDEXABLE, SITE_URL, TYPREST_VERSION } from '~/config';
+
+An AI coding agent does not know Typrest on its own. Left to guess, it writes JSON Schema where
+Typrest expects its own format, and misses the commands that would show it the mistake. Typrest
+ships instructions that fix this, for Claude Code, Codex, and OpenCode.
+
+There are two ways to get them. Use either one, or both.
+
+## Start a project with them
+
+Add `--agents` when you create a project:
+
+```bash
+typrest init demo --agents
+```
+
+Besides the usual files, it writes:
+
+| File or folder | Read by |
+|---|---|
+| `AGENTS.md`, a short summary of the project | Codex, OpenCode |
+| `CLAUDE.md`, which imports `AGENTS.md` | Claude Code |
+| `.agents/skills/typrest/`, the full guide | Codex, OpenCode |
+| `.claude/skills/typrest/`, the same guide | Claude Code |
+
+They match the `typrest` program that wrote them. Commit them with your project.
+
+Anything that already exists is kept, and the command tells you what to add by hand. For example,
+if you already have a `CLAUDE.md`, add the line `@AGENTS.md` to it, or Claude Code will not see the
+new file.
+
+## Add the skill to an existing project
+
+The guide is an [Agent Skill](https://agentskills.io/): the agent loads it only when a task is
+about Typrest. Install it with the [`skills` tool](https://github.com/vercel-labs/skills), which
+needs Node.js. From your project folder:
+
+```bash
+npx skills add talis-fb/typrest -a claude-code -a codex -a opencode --copy
+```
+
+Commit the result. `--copy` writes real files instead of links, which work on every system and in
+Git. Claude Code gets `.claude/skills/typrest/`; Codex and OpenCode share `.agents/skills/typrest/`.
+
+To install it once for all your projects, add `-g`:
+
+```bash
+npx skills add talis-fb/typrest -g
+```
+
+Take the version that matches your `typrest --version`:
+
+<Code code={`npx skills add talis-fb/typrest@v${TYPREST_VERSION} --skill typrest`} lang="bash" />
+
+## Notes for each agent
+
+- **Claude Code** reads `CLAUDE.md` and `.claude/skills/`. In a project inside a larger repository,
+  it picks them up once it reads or edits a file in that folder.
+- **Codex** reads `AGENTS.md` from the repository root down to the folder you start it in, and
+  skills from that folder upward. Start it inside the Typrest project, or install the skill with
+  `-g`.
+- **OpenCode** reads `AGENTS.md` and skills from the folder you start it in and the ones above it.
+  When both skill folders exist, it uses the one in `.agents/skills/`.
+
+Other agents that read Agent Skills may work, but they are not tested.
+
+## Check that it works
+
+Ask the agent to add a template. It should write a `schema.yml` that starts with
+`schemaVersion: v1`, and run `typrest check` and [`typrest render`](/docs/reference/cli/#typrest-render)
+to test its work.
+
+<Aside type="note">
+  Without a `typrest` program on your machine, the agent can run these commands through Docker. The
+  instructions tell it how.
+</Aside>
+
+{SITE_INDEXABLE && (
+  <>
+    <p>
+      For an agent that can read web pages but has no skill, this whole guide is available as plain
+      text at <a href="/llms-full.txt">{`${SITE_URL}/llms-full.txt`}</a>.
+    </p>
+  </>
+)}

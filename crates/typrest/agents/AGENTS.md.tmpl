@@ -1,0 +1,49 @@
+# Typrest project
+
+This directory is a Typrest project. Typrest is an HTTP service that validates JSON against a
+schema, renders a [Typst](https://typst.app/docs/) template with it, and returns a PDF.
+
+For details, use the `typrest` skill (`.agents/skills/typrest/` or `.claude/skills/typrest/`).
+Read it before writing a schema or a template.
+
+## Layout
+
+- `typrest.toml`: project configuration.
+- `templates/<id>/main.typ`: one template; the folder path is its ID and its route `POST /<id>`.
+- `templates/<id>/schema.yml`: its payload schema.
+- `templates/_shared/`: importable by every template as `/_shared/...`. Folders starting with `_`
+  are not templates.
+- `.typrest/`: generated package cache. Do not commit it.
+
+## Commands
+
+Run from this directory.
+
+```bash
+typrest check                 # must exit 0 before a change is done
+typrest render <id> --payload-file <payload.json> --output <out.pdf>
+typrest serve --watch         # http://127.0.0.1:8080
+```
+
+`render` does not replace `check`. Add `--log-format json` to get a failed render's `error_kind`.
+
+If `typrest` is not on `PATH`, run the same commands through Docker:
+
+```bash
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/project" {{docker_image}} typrest check
+```
+
+Add `-i` for `--payload-file -`. Payload and output paths must be inside this directory. For
+`serve`, add `-p 127.0.0.1:8080:8080` and pass `--hostname 0.0.0.0`.
+
+## Rules
+
+- Read request data with `#let data = json(bytes(sys.inputs.data))`.
+- `schema.yml` is not JSON Schema: it starts with `schemaVersion: v1` and `request.body`, and
+  `required` is a boolean on each property. Never name it `schema.yaml`.
+- A template that reads fields needs a schema, and must compile with empty strings, zeros, and
+  empty arrays. Give optional properties a `default`.
+- No system fonts: bundle `.ttf` or `.otf` files in the template or `_shared/`.
+- Templates cannot read files outside their own folder and `_shared/`.
+- Packages are literal, exact `@preview` imports only.
+- Typrest has no authentication, template upload, template versions, or SDK. Do not invent them.

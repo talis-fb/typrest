@@ -1,0 +1,9 @@
+{
+  "number": "R-0042",
+  "customer": { "name": "Lumen Robotics" },
+  "items": [
+    { "name": "Workshop", "quantity": 2, "unit_price": 150 },
+    { "name": "Style guide", "unit_price": 95.5 }
+  ],
+  "notes": "Thank you."
+}

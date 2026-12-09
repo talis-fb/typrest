@@ -1,11 +1,19 @@
+mod agents;
+
 use crate::config::CONFIG_FILE;
 use std::fs;
 use std::path::{Path, PathBuf};
 use tracing::error;
 
-pub(crate) async fn run_init(path: Option<PathBuf>) -> bool {
+pub(crate) async fn run_init(path: Option<PathBuf>, with_agents: bool) -> bool {
     let current_dir = std::env::current_dir().unwrap_or_default();
-    match init_project(&current_dir, path.as_deref()) {
+    let result = init_project(&current_dir, path.as_deref()).and_then(|project_root| {
+        if with_agents {
+            agents::write_agent_context(&project_root)?;
+        }
+        Ok(())
+    });
+    match result {
         Ok(()) => true,
         Err(error) => {
             error!(
@@ -21,7 +29,8 @@ pub(crate) async fn run_init(path: Option<PathBuf>) -> bool {
 const DEFAULT_TEMPLATES_ROOT: &str = "templates";
 const HELLO_WORLD_TEMPLATE: &str = "hello-world";
 
-pub fn init_project(project_root: &Path, target_root: Option<&Path>) -> std::io::Result<()> {
+/// Creates the project and returns its root.
+pub fn init_project(project_root: &Path, target_root: Option<&Path>) -> std::io::Result<PathBuf> {
     let project_root = resolve_target_root(project_root, target_root)?;
 
     if project_root.exists() && !project_root.is_dir() {
@@ -61,7 +70,7 @@ pub fn init_project(project_root: &Path, target_root: Option<&Path>) -> std::io:
     fs::write(hello_world.join("main.typ"), MAIN_TYP)?;
     fs::write(hello_world.join("schema.yml"), SCHEMA_YAML)?;
 
-    Ok(())
+    Ok(project_root)
 }
 
 fn resolve_target_root(

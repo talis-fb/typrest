@@ -18,7 +18,7 @@ the HTTP server with `typrest serve`.
 typrest [--log-format <pretty|json>] [--color <auto|always|never>] <command>
 typrest --version
 
-typrest init [path]
+typrest init [path] [--agents]
 typrest check
 typrest render <TEMPLATE_ID> --output <PATH> [--payload <JSON> | --payload-file <PATH|->]
 typrest serve [--port <port>] [--hostname <ipv4>] [--watch]
@@ -63,7 +63,7 @@ project/
 ### `typrest init`
 
 ```text
-typrest init [path]
+typrest init [path] [--agents]
 ```
 
 - **REQ-CLI-020:** With no path, the current directory MUST be the target. A relative path MUST resolve
@@ -103,6 +103,14 @@ typrest init [path]
 - **REQ-CLI-024:** The command MUST fail without overwriting when the target exists as a
   non-directory, when `typrest.toml` already exists in the target, or when `templates/` already
   exists in the target.
+- **REQ-CLI-025:** With `--agents`, the command MUST also write these four items in the target:
+  `AGENTS.md`, with the Docker image tag of the binary's major.minor version; `CLAUDE.md`,
+  containing only `@AGENTS.md`; and two byte-identical copies of the `typrest` agent skill,
+  `.agents/skills/typrest/` and `.claude/skills/typrest/`. Without the flag, none of them MUST be
+  written.
+- **REQ-CLI-026:** Each of the four items that already exists MUST be kept unchanged, without
+  failing the command, and reported by an `INFO` `project.init.agent_file.skipped` event whose
+  message says what to do by hand. Any other I/O error MUST fail the command.
 
 ### `typrest check`
 

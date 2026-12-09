@@ -6,8 +6,9 @@ import starlight from '@astrojs/starlight';
 import tailwindcss from '@tailwindcss/vite';
 import icon from 'astro-icon';
 import starlightLinksValidator from 'starlight-links-validator';
+import starlightLlmsTxt from 'starlight-llms-txt';
 
-import { REPO_URL, REPO_BRANCH, SITE_URL, SITE_NAME, SITE_DESCRIPTION } from './src/config.ts';
+import { REPO_URL, REPO_BRANCH, SITE_URL, SITE_NAME, SITE_DESCRIPTION, SITE_INDEXABLE } from './src/config.ts';
 import { headTags } from './src/lib/head.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -43,7 +44,7 @@ export default defineConfig({
         { label: 'Start here', items: ['docs', 'docs/install', 'docs/quick-start'] },
         {
           label: 'Build templates',
-          items: ['docs/templates', 'docs/schemas', 'docs/web-ui', 'docs/development'],
+          items: ['docs/templates', 'docs/schemas', 'docs/web-ui', 'docs/development', 'docs/ai-agents'],
         },
         { label: 'Integrate', items: ['docs/integrate', 'docs/integrate/clients'] },
         { label: 'Run it', items: ['docs/deploy'] },
@@ -65,8 +66,11 @@ export default defineConfig({
       plugins: [
         starlightLinksValidator({
           // Pages outside Starlight, rendered by src/pages/.
-          exclude: ['/', '/examples/', '/examples/**'],
+          exclude: ['/', '/examples/', '/examples/**', '/llms-full.txt'],
         }),
+        // /llms.txt and /llms-full.txt for AI agents. Only once the site is indexable:
+        // until then robots.txt keeps agent fetchers out.
+        ...(SITE_INDEXABLE ? [starlightLlmsTxt({ projectName: SITE_NAME })] : []),
       ],
     }),
   ],

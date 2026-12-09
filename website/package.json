@@ -26,6 +26,7 @@
     "astro-icon": "^1.2.0",
     "daisyui": "^5.7.50",
     "sharp": "^0.35.5",
+    "starlight-llms-txt": "^0.12.0",
     "tailwind-merge": "^3.7.0",
     "tailwindcss": "^4.3.5"
   },

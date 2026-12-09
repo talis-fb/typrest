@@ -14,6 +14,8 @@ prepared, and warm-compiled into an in-memory registry before the server listens
   the Typst anti-corruption layer;
 - `crates/typrest`: the application package, with private modules for CLI commands, project
   loading, package resolution, watch mode, HTTP, and diagnostics;
+- `crates/typrest/agents`: context for AI agents of Typrest *users*: the `typrest` skill and the
+  `AGENTS.md.tmpl` that `init --agents` writes. Its evaluation prompts are in `scripts/agent-evals`;
 - `webui`: optional Svelte development UI and committed production assets;
 - `website`: the public Astro site (landing pages, examples gallery, and a hand-written user
   guide under `/docs`), deployed to `typrest.talison.dev`;
@@ -60,6 +62,9 @@ check [`ROADMAP.md`](ROADMAP.md) for scope.
 - A change to user-visible behavior, the CLI, configuration, or install steps also updates the
   matching user guide page under `website/src/content/docs/docs/`; see
   [`docs/development/website.md`](docs/development/website.md#docs-pages).
+- A change to a specification or user guide page that the agent context summarizes also updates
+  `crates/typrest/agents/`. `AGENTS.md.tmpl` and the skill are reviewed together: a change to
+  either one reviews the other.
 - A structural change updates the architecture document. A scope or status change updates
   [`ROADMAP.md`](ROADMAP.md). Update the [`docs/README.md`](docs/README.md) index when adding or
   moving a document.
