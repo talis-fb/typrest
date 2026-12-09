@@ -46,16 +46,17 @@ export default defineConfig({
         'docs',
         { label: 'Start here', items: [{ autogenerate: { directory: 'docs/start-here' } }] },
         { label: 'Build templates', items: [{ autogenerate: { directory: 'docs/templates' } }] },
-        { label: 'Integrate', items: [{ autogenerate: { directory: 'docs/integrate' } }] },
-        { label: 'Run it', items: [{ autogenerate: { directory: 'docs/deploy' } }] },
-        { label: 'Reference', items: [{ autogenerate: { directory: 'docs/reference' } }] },
-        {
-          label: 'Project',
+        { 
+          label: 'Reference', 
+          items: [
+            { autogenerate: { directory: 'docs/reference' } },
+          ],
+        },
+        { 
+          label: 'Project', 
           items: [
             { autogenerate: { directory: 'docs/project' } },
-            { label: 'Examples', link: '/examples/' },
             { label: 'Contributing', link: repoFile('CONTRIBUTING.md'), attrs: { target: '_blank' } },
-            { label: 'License', link: repoFile('LICENSE'), attrs: { target: '_blank' } },
           ],
         },
       ],
