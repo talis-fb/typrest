@@ -48,14 +48,21 @@ reports, letters, certificates, and tickets.
 
 ## Install
 
-With Docker, this starts Typrest with a small demo project:
+On Linux or WSL:
+
+```bash
+curl -fsSL https://typrest.talison.dev/install.sh | sh
+```
+
+Or try it with Docker, which starts Typrest with a small demo project. Open
+`http://127.0.0.1:8080/` in a browser, or post to `/hello`:
 
 ```bash
 docker run --rm -p 127.0.0.1:8080:8080 ghcr.io/talis-fb/typrest:latest
 ```
 
-A Linux binary, `cargo install`, and building from source are covered in the
-[install guide](https://typrest.talison.dev/docs/start-here/install/).
+The [install guide](https://typrest.talison.dev/docs/start-here/install/) covers a specific version,
+a manual download, `cargo install`, and building from source.
 
 ## Quick start
 
@@ -88,15 +95,17 @@ Open `http://127.0.0.1:8080/_webui/` to try templates in the browser. The
 [quick start](https://typrest.talison.dev/docs/start-here/quick-start/) walks through each step.
 
 > [!WARNING]
-> Typrest has no authentication. Keep it on a private network and read
-> [Deploy guide](https://typrest.talison.dev/docs/using/deploy/).
+> Typrest has no authentication. Keep it on a private network and read the
+> [deploy guide](https://typrest.talison.dev/docs/using/deploy/).
 
 ## Documentation
 
-| | |
+| Guide | What it covers |
 |---|---|
 | [Write templates](https://typrest.talison.dev/docs/using/templates/) | Layout, shared files, fonts, images, and Typst packages |
 | [Validate the data](https://typrest.talison.dev/docs/using/schemas/) | Describe what each template expects with `schema.yml` |
+| [Use the Web UI](https://typrest.talison.dev/docs/using/web-ui/) | Preview templates and payloads in the browser |
+| [Work with AI agents](https://typrest.talison.dev/docs/start-here/ai-agents/) | Give coding agents context with `typrest init --agents` |
 | [Integrate with your system](https://typrest.talison.dev/docs/start-here/integrate/) | Call Typrest from your own code |
 | [Run in production](https://typrest.talison.dev/docs/using/deploy/) | Deploy and secure the service |
 | [Reference](https://typrest.talison.dev/docs/reference/cli/) | The CLI, `typrest.toml`, and the HTTP API |
@@ -120,6 +129,8 @@ cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
+
+Changes to `webui/` or `website/` also need Node.js and npm.
 
 [`CONTRIBUTING.md`](CONTRIBUTING.md) has the workflow, and the [`docs/`](docs/README.md) folder
 holds the specifications and architecture notes. See [`ROADMAP.md`](ROADMAP.md) for what is planned,
