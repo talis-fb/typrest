@@ -21,6 +21,7 @@ themes.
 | `website/src/content/docs/docs/` | The docs pages, hand-written as `.mdx`; their folders make the sidebar |
 | `website/src/lib/examples.ts` | Builds the examples gallery from `examples/README.md` |
 | `website/scripts/` | `sync-brand.mjs` and `capture-webui.mjs` |
+| `website/public/install.sh` | The one-line install script, served at `/install.sh`; the only copy |
 | `website/public/examples/` | Rendered example PDFs, committed |
 | `website/src/assets/` | Example previews, their `manifest.json`, and the Web UI screenshot, committed |
 
@@ -86,7 +87,8 @@ Rules for these pages:
   updates the matching page in the same change. A reference page may link to its specification on
   GitHub for the exact contract.
 - Take install commands from the constants in `website/src/config.ts` (`TYPREST_VERSION`,
-  `DOCKER_IMAGE`, `RELEASE_ARCHIVE`, `releaseAsset`), and bump `TYPREST_VERSION` at each release.
+  `DOCKER_IMAGE`, `RELEASE_ARCHIVE`, `releaseAsset`, `INSTALL_SCRIPT_URL`, `INSTALL_COMMAND`), and
+  bump `TYPREST_VERSION` at each release.
 - Run every command and code sample before publishing it. A template sample must compile with the
   startup sample payload, so it needs a schema when it reads fields.
 - `roadmap.mdx` summarizes [`ROADMAP.md`](../../ROADMAP.md); update it when scope changes.
@@ -215,10 +217,12 @@ npx wrangler deploy
 `CLOUDFLARE_ACCOUNT_ID` from the environment; the token must be able to deploy Workers and manage
 the `talison.dev` custom domain. `npx wrangler deploy --dry-run` checks the configuration without
 deploying. Redeploy after a change to `website/`, `brand/`, or `examples/README.md`, because the
-site reads all of them.
+site reads all of them. A change to `website/public/install.sh` reaches users only through a
+redeploy: run `scripts/check-install-script.sh` against a published release first.
 
 The CI `website` job (`.github/workflows/ci.yml`) only validates the site: it runs `npm ci`,
 `npm run check`, and `npm run build` on every pull request and push to `main`, and never deploys.
+It also runs `shellcheck --shell=sh` on `public/install.sh`.
 `.dockerignore` excludes `website/` and `brand/`, so the site never enters the container build
 context.
 

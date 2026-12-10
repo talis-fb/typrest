@@ -23,7 +23,6 @@ record a lasting architectural choice in an [ADR](../adr/README.md), after human
 
 ## Active plans
 
-- [AI agent context](ai-agent-context.md)
-- [Public release](public-release.md)
+No plan is active on this branch.
 
 Other planned work is tracked in GitHub issues.

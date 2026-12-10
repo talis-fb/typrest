@@ -112,14 +112,19 @@ rendered over HTTP with payload validation and structured diagnostics.
 - [ ] Publish `llms.txt` and `llms-full.txt`: generated once `SITE_INDEXABLE` is `true`
 - [ ] Decide how an existing project updates its agent files after a binary upgrade
 
-See the [plan](docs/plans/ai-agent-context.md).
-
 ### Website Launch
 
 - [ ] Web Analytics token, then a first manual deployment to `typrest.talison.dev`
 - [ ] Make the repository public, set `SITE_INDEXABLE` to `true`, and redeploy
 - [ ] Repository homepage URL and social preview (`brand/social/social-card.png`)
 - [x] Web UI on the brand themes and fonts, then a new Web UI screenshot for the site
+
+### Install Script
+
+- [x] `website/public/install.sh`, checked by ShellCheck in CI and by `scripts/check-install-script.sh`
+- [x] Unversioned `typrest-x86_64-linux.tar.gz` release asset for `releases/latest/download/`
+- [x] Install page and landing page lead with the one-line command
+- [ ] Release `v0.1.0` and confirm the anonymous one-line install
 
 ### Render Execution Follow-ups
 

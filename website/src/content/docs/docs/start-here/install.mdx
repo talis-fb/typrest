@@ -1,22 +1,70 @@
 ---
 title: Install
-description: Install Typrest with Docker, as a Linux program, with Cargo, or from source.
+description: Install Typrest on Linux or WSL with one command, or with Docker, Cargo, or from source.
 sidebar:
   order: 1
 ---
 
 import { Aside, Code, TabItem, Tabs } from '@astrojs/starlight/components';
-import { DOCKER_IMAGE, RELEASE_ARCHIVE, REPO_URL, TYPREST_VERSION, releaseAsset } from '~/config';
+import {
+  DOCKER_IMAGE,
+  INSTALL_COMMAND,
+  INSTALL_SCRIPT_URL,
+  RELEASE_ARCHIVE,
+  REPO_URL,
+  TYPREST_VERSION,
+  releaseAsset,
+} from '~/config';
 
 Pick the way that suits your machine. All of them give you the same `typrest` program.
 
 | Your system | Recommended |
 |---|---|
-| Linux (64-bit Intel or AMD) | The Linux program, or Docker |
+| Linux (64-bit Intel or AMD) | The install command below, or Docker |
+| Windows | The install command inside WSL, or Docker |
 | macOS | Docker, or Cargo |
-| Windows | Docker, or the Linux program inside WSL |
+
+## Install on Linux or WSL
+
+Run this in a terminal:
+
+<Code code={INSTALL_COMMAND} lang="bash" />
+
+The script downloads the latest release from GitHub, checks its SHA-256 checksum, and puts
+`typrest` in `~/.local/bin` (`/usr/local/bin` when you run it as root, for example in a container).
+If that folder is not on your `PATH`, it prints the line to add. It never asks for `sudo` and does
+not change your shell's startup files. Run it again to upgrade.
+
+On Windows, run the command inside your [WSL](https://learn.microsoft.com/windows/wsl/install)
+terminal, not in PowerShell. A server you start in WSL is reachable from Windows at
+`http://localhost:8080`.
+
+To install a specific version, or into another folder, set these variables for `sh`:
+
+<Code code={`curl -fsSL ${INSTALL_SCRIPT_URL} | TYPREST_VERSION=${TYPREST_VERSION} sh\ncurl -fsSL ${INSTALL_SCRIPT_URL} | TYPREST_INSTALL_DIR=\"$HOME/bin\" sh`} lang="bash" />
+
+### Read the script first
+
+If you prefer to read the script before run it, then run:
+
+<Code code={`curl -fsSL ${INSTALL_SCRIPT_URL} | less`} lang="bash" />
+
+## Other ways to install
 
 <Tabs syncKey="install">
+  <TabItem label="Manual download">
+    These are the steps the install script takes. Download the release, check it, and put `typrest`
+    in a folder on your `PATH`:
+
+    <Code
+      code={`curl -fLO ${releaseAsset(RELEASE_ARCHIVE)}\ncurl -fLO ${releaseAsset(`${RELEASE_ARCHIVE}.sha256`)}\nsha256sum -c ${RELEASE_ARCHIVE}.sha256\ntar -xzf ${RELEASE_ARCHIVE}\ninstall -Dm 755 typrest ~/.local/bin/typrest`}
+      lang="bash"
+    />
+
+    The program has no dependencies, so it runs on any 64-bit Intel or AMD Linux distribution. If
+    your shell cannot find `typrest` afterwards, add `~/.local/bin` to your `PATH`.
+
+  </TabItem>
   <TabItem label="Docker">
     You need [Docker](https://docs.docker.com/get-docker/) or Podman. Nothing else is installed on
     your machine.
@@ -42,18 +90,6 @@ Pick the way that suits your machine. All of them give you the same `typrest` pr
 
     `--user` makes the files that Typrest writes belong to you. Typrest keeps downloaded Typst
     packages in a `.typrest` folder inside the project, so the folder must be writable.
-
-  </TabItem>
-  <TabItem label="Linux program">
-    Download the release, check it, and put `typrest` in a folder on your `PATH`:
-
-    <Code
-      code={`curl -fLO ${releaseAsset(RELEASE_ARCHIVE)}\ncurl -fLO ${releaseAsset(`${RELEASE_ARCHIVE}.sha256`)}\nsha256sum -c ${RELEASE_ARCHIVE}.sha256\ntar -xzf ${RELEASE_ARCHIVE}\ninstall -Dm 755 typrest ~/.local/bin/typrest`}
-      lang="bash"
-    />
-
-    The program has no dependencies, so it runs on any 64-bit Intel or AMD Linux distribution. If
-    your shell cannot find `typrest` afterwards, add `~/.local/bin` to your `PATH`.
 
   </TabItem>
   <TabItem label="Cargo">

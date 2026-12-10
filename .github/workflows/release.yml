@@ -51,7 +51,11 @@ jobs:
           # The tarball holds the files at its root, matching `tar -xzf` + `install typrest`.
           tar -C "dist/$name" -czf "dist/$name.tar.gz" typrest LICENSE THIRD_PARTY_NOTICES.html
           (cd dist && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256")
-          cat "dist/$name.tar.gz.sha256"
+          # The same bytes under a name without the tag, so website/public/install.sh can fetch
+          # releases/latest/download/typrest-x86_64-linux.tar.gz. Keep this name stable.
+          cp "dist/$name.tar.gz" dist/typrest-x86_64-linux.tar.gz
+          (cd dist && sha256sum typrest-x86_64-linux.tar.gz > typrest-x86_64-linux.tar.gz.sha256)
+          cat dist/*.sha256
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -60,4 +64,6 @@ jobs:
           if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
           gh release create "$TAG" --title "$TAG" --generate-notes "${flags[@]}" \
             "dist/typrest-${TAG}-x86_64-linux.tar.gz" \
-            "dist/typrest-${TAG}-x86_64-linux.tar.gz.sha256"
+            "dist/typrest-${TAG}-x86_64-linux.tar.gz.sha256" \
+            dist/typrest-x86_64-linux.tar.gz \
+            dist/typrest-x86_64-linux.tar.gz.sha256
