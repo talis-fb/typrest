@@ -23,6 +23,6 @@ record a lasting architectural choice in an [ADR](../adr/README.md), after human
 
 ## Active plans
 
-- [Release candidate validation](validation-rc-00-overview.md): one `validation-rc-*` plan per area, indexed there
+No plan is active on this branch.
 
 Other planned work is tracked in GitHub issues.
