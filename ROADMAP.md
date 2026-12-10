@@ -112,8 +112,6 @@ rendered over HTTP with payload validation and structured diagnostics.
 - [ ] Publish `llms.txt` and `llms-full.txt`: generated once `SITE_INDEXABLE` is `true`
 - [ ] Decide how an existing project updates its agent files after a binary upgrade
 
-See the [plan](docs/plans/ai-agent-context.md).
-
 ### Website Launch
 
 - [ ] Web Analytics token, then a first manual deployment to `typrest.talison.dev`
@@ -127,8 +125,6 @@ See the [plan](docs/plans/ai-agent-context.md).
 - [x] Unversioned `typrest-x86_64-linux.tar.gz` release asset for `releases/latest/download/`
 - [x] Install page and landing page lead with the one-line command
 - [ ] Release `v0.1.0` and confirm the anonymous one-line install
-
-See the [plan](docs/plans/install-script.md).
 
 ### Render Execution Follow-ups
 

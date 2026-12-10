@@ -1,7 +1,6 @@
 # Releasing
 
-How a Typrest release is built, verified, and launched. The release plan lives in
-[`docs/plans/public-release.md`](../plans/public-release.md) until the first release lands.
+How a Typrest release is built, verified, and launched.
 
 ## Version policy
 
@@ -38,8 +37,7 @@ The unversioned `typrest-x86_64-linux.tar.gz` and its `.sha256` are a contract: 
 3. Verify the candidate on a machine without Rust. While the repository is private, download with
    `gh release download` and `docker login ghcr.io`.
    - Run the five manual install commands from the
-     [public release plan](../plans/public-release.md#intended-change) (Getting Started carries them
-     only after launch) with the downloaded files, then
+     [install page](../../website/src/content/docs/docs/start-here/install.mdx) with the downloaded files, then
      `typrest --version`, `init`, `check`, and `serve`.
    - `file typrest` reports a statically linked binary, and it runs on an older distribution image.
    - Time a render against a gnu build: musl's allocator is slow under heavy multithreaded
